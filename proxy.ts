@@ -2,6 +2,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createAdminAuthClient } from "@/lib/admin-auth-client";
 
 export async function proxy(request: NextRequest) {
+  const adminRoute = /^\/(?:api\/)?admin(?:\/|$)/.test(request.nextUrl.pathname);
+  if (!adminRoute && process.env.PILOTAGE_EMPLOYEE_LOGIN !== "1") {
+    return NextResponse.next({ request });
+  }
   let response = NextResponse.next({ request });
   const client = createAdminAuthClient({
     getAll: () => request.cookies.getAll(),
@@ -25,4 +29,4 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/admin/:path*", "/api/admin/:path*"] };
+export const config = { matcher: ["/admin/:path*", "/api/admin/:path*", "/", "/salarie/:path*", "/api/submissions"] };

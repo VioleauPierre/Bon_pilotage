@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { getEmployee } from "@/lib/employee-auth";
 import { NextResponse } from "next/server";
 import { getMailConfiguration, getSendEmailSetting } from "@/lib/admin-settings";
 import { buildBonPilotagePdf, CURRENT_PDF_TEMPLATE, documentTimestamp } from "@/lib/bon-pilotage-pdf";
@@ -12,12 +13,13 @@ export const maxDuration = 60;
 
 const failureMessage = "Impossible d’enregistrer le bon. Les données saisies sont conservées. Réessaie dans quelques instants.";
 
-function buildInsertPayload(submission: ParsedSubmission, recipientEmail: string, status: string) {
+function buildInsertPayload(submission: ParsedSubmission, recipientEmail: string, status: string, employeeId?: string) {
   const { website: _website, ...content } = submission;
   void _website;
-  const fingerprint = createHash("sha256").update(JSON.stringify(content)).digest("hex");
+  const fingerprint = createHash("sha256").update(JSON.stringify(employeeId ? { ...content, employeeId } : content)).digest("hex");
   return {
     submission_fingerprint: fingerprint,
+    ...(employeeId ? { employee_id: employeeId } : {}),
     generated_at: new Date().toISOString(),
     pdf_template_version: CURRENT_PDF_TEMPLATE,
     status,
@@ -57,7 +59,21 @@ function confirmation(bonNumber: string, emailStatus: string, memory?: Awaited<R
 
 export async function POST(request: Request) {
   const body: unknown = await request.json().catch(() => null);
-  const parsed = parseSubmission(body);
+  const employeeRequired = process.env.PILOTAGE_EMPLOYEE_LOGIN === "1";
+  let employee = null;
+  if (employeeRequired) {
+    try {
+      employee = await getEmployee();
+    } catch {
+      return NextResponse.json({ ok: false, message: failureMessage }, { status: 503 });
+    }
+    if (!employee) {
+      return NextResponse.json({ ok: false, message: "Reconnectez-vous pour transmettre ce bon." }, { status: 401 });
+    }
+  }
+  const parsed = parseSubmission(employee && body && typeof body === "object"
+    ? { ...body, pilotName: employee.pilot_name, pilotNames: [employee.pilot_name] }
+    : body);
   if (!parsed.success) {
     return NextResponse.json({ ok: false, message: parsed.message }, { status: 400 });
   }
@@ -75,7 +91,7 @@ export async function POST(request: Request) {
     });
     const mail = sendEmail === true ? getMailConfiguration() : null;
     const initialStatus = sendEmail === false ? "email_not_requested" : mail ? "queued" : "email_failed";
-    const payload = buildInsertPayload(submission, mail?.recipient ?? "", initialStatus);
+    const payload = buildInsertPayload(submission, mail?.recipient ?? "", initialStatus, employee?.user_id);
 
     // Seule la requête qui a inséré le bon peut déclencher l’envoi.
     const { data, error } = await table

@@ -1,0 +1,155 @@
+.employee-shell {
+  min-height: 100vh;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-body);
+}
+.employee-main {
+  width: min(100% - 28px, 560px);
+  margin: auto;
+  padding: 24px 0 60px;
+  display: grid;
+  gap: 16px;
+}
+.employee-main h1 {
+  font-size: clamp(25px, 5vw, 34px);
+  line-height: 1.15;
+  margin: 6px 0;
+}
+.employee-main h2 {
+  font-size: 19px;
+  margin: 0 0 12px;
+}
+.employee-main h3 {
+  font-size: 16px;
+  margin: 8px 0 0;
+}
+.employee-main p {
+  margin: 0;
+  line-height: 1.45;
+}
+.employee-card {
+  padding: 20px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow-soft);
+  min-width: 0;
+}
+.employee-login {
+  max-width: 560px;
+  width: 100%;
+  margin: 24px auto;
+}
+.employee-form {
+  display: grid;
+  gap: 16px;
+}
+.employee-form label {
+  display: grid;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 700;
+  min-width: 0;
+}
+.employee-form input {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 16px;
+}
+.employee-primary {
+  background: var(--yellow);
+  color: var(--ink);
+  border: 0;
+  border-radius: 9px;
+  padding: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.employee-totals {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 20px;
+  margin: 8px 0;
+}
+.employee-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.employee-week {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.employee-week a {
+  font-size: 24px;
+  color: var(--ink);
+  text-decoration: none;
+  padding: 8px;
+}
+.employee-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.employee-days a {
+  display: grid;
+  place-items: center;
+  gap: 5px;
+  padding: 10px 1px;
+  border-radius: 8px;
+  background: white;
+  text-decoration: none;
+  color: var(--ink);
+  font-size: 13px;
+}
+.employee-days a.active {
+  background: var(--yellow);
+  color: var(--ink);
+}
+.employee-days small {
+  font-size: 9px;
+}
+.employee-form fieldset {
+  border: 1px solid #dce3eb;
+  padding: 12px;
+  border-radius: 9px;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.employee-form legend {
+  font-weight: 700;
+  color: var(--muted);
+  font-size: 14px;
+  padding: 0 5px;
+}
+.employee-expense {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.employee-expense input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--yellow);
+}
+
+@media (max-width: 480px) {
+  .employee-card {
+    padding: 15px;
+  }
+  .employee-totals {
+    font-size: 18px;
+  }
+}

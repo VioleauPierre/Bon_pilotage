@@ -64,3 +64,12 @@ En cas de perte d’un appareil, se connecter depuis un appareil sûr et utilise
 ## Ordre de grandeur des ressources
 
 Pour 100 bons par mois, compter environ 0,2 à 1 Mo de données de bons hors index et historique technique. Les suggestions et profils sont mis à jour par clé et leur volume suit le nombre de valeurs distinctes. Une transmission effectue une lecture du paramètre, un enregistrement et des mises à jour de mémoire. L’envoi ajoute un rendu et une mise à jour de statut. Un PDF téléchargé correspond à un rendu Chromium et un ZIP à un rendu par bon. Sans envoi automatique, seuls les téléchargements mobilisent Chromium. Mesurer les durées et tailles réelles en prévisualisation Vercel, notamment le premier téléchargement à froid.
+
+## Comptes salariés et suivi des heures
+
+1. Exécuter `supabase/migrations/202612200001_employee_hours.sql` après les migrations administrateur, sur un projet de test d’abord.
+2. Configurer `PILOTAGE_EMPLOYEE_LOGIN=1` pour activer la connexion des salariés et le menu **Heures et frais**. Laisser cette variable absente tant que les comptes et la migration ne sont pas prêts. L’activation exige un compte salarié actif pour transmettre un bon.
+3. Depuis **Administration → Heures et frais → Inviter un salarié**, saisir le nom à imprimer sur les bons et l’adresse du salarié. Transmettre en privé le lien à usage unique affiché. Le salarié choisit son mot de passe sur son téléphone. Pour un salarié déjà actif, le même formulaire permet de générer un lien de réinitialisation.
+4. Recette avec deux salariés et un administrateur. Vérifier l’attribution d’un bon même si les champs pilote de la requête sont modifiés, la reprise de session, la mise à jour d’une journée, le refus d’accès aux pages et exports administrateur, la désactivation d’un salarié et l’ouverture de l’export mensuel dans Excel.
+
+Les journées sont enregistrées par salarié et par date. Les bons authentifiés sont rattachés au compte par UUID et conservent le nom imprimé au moment de la transmission. Les tarifs des nouvelles saisies sont de 9,14 € pour le petit-déjeuner, 16,85 € pour chacun des deux repas et 27,89 € pour la nuit (colonne RF du modèle Excel).

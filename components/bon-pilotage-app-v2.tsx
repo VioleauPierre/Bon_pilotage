@@ -63,8 +63,12 @@ function SuggestionChips({ items, onPick }: { items: string[]; onPick: (value: s
   );
 }
 
-export function BonPilotageAppV2() {
-  const [draft, setDraft] = useState<SubmissionDraft>(() => createInitialDraft());
+export function BonPilotageAppV2({ assignedPilot }: { assignedPilot?: string }) {
+  function newDraft() {
+    const initial = createInitialDraft();
+    return assignedPilot ? { ...initial, pilotName: assignedPilot, pilotNames: [assignedPilot] } : initial;
+  }
+  const [draft, setDraft] = useState<SubmissionDraft>(newDraft);
   const [memory, setMemory] = useState<SubmissionMemory>(() => createEmptySubmissionMemory());
   const [status, setStatus] = useState<Status>({ type: "idle" });
   const [currentStep, setCurrentStep] = useState(0);
@@ -111,7 +115,7 @@ export function BonPilotageAppV2() {
   }
 
   function resetForm() {
-    setDraft(createInitialDraft());
+    setDraft(newDraft());
     setCurrentStep(0);
     setIsReviewConfirmed(false);
     setStatus({ type: "idle" });
@@ -332,10 +336,10 @@ export function BonPilotageAppV2() {
             <h2 className="question-title">{step.title}</h2>
             <p className="question-description">{step.description}</p>
             <div className="pilot-grid">
-              {pilotOptions.map((pilotName) => {
+              {(assignedPilot ? [assignedPilot] : pilotOptions).map((pilotName) => {
                 const selected = draft.pilotNames.includes(pilotName);
                 return (
-                  <button key={pilotName} className={`pilot-card${selected ? " pilot-card-active" : ""}`} type="button" onClick={() => togglePilot(pilotName)}>
+                  <button key={pilotName} className={`pilot-card${selected ? " pilot-card-active" : ""}`} type="button" disabled={Boolean(assignedPilot)} onClick={() => togglePilot(pilotName)}>
                     <span className="pilot-name">{pilotName}</span>
                     <span className="pilot-meta">{selected ? "Sélectionné" : "Disponible"}</span>
                   </button>
