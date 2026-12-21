@@ -46,66 +46,69 @@ export function DayEditor({ initial }: { initial: WorkDay }) {
       </div>
       <h3>Transporteurs et convois</h3>
       {day.missions.map((mission, i) => (
-        <fieldset key={i}>
-          <legend>Convoi {i + 1}</legend>
-          <label>
-            Transporteur
-            <input
-              name={`transporter${i}`}
-              value={mission.transporter}
-              onChange={(e) =>
-                setDay({
-                  ...day,
-                  missions: day.missions.map((m, j) =>
-                    j === i ? { ...m, transporter: e.target.value } : m,
-                  ),
-                })
-              }
-            />
-          </label>
-          <div className="employee-grid">
+        <details className="employee-mission" key={i}
+          open={i === 0 || Object.values(initial.missions[i]).some(Boolean)}>
+          <summary>Convoi {i + 1}</summary>
+          <fieldset aria-label={`Convoi ${i + 1}`}>
             <label>
-              Prise en charge
+              Transporteur
               <input
-                type="time"
-                name={`pickup${i}`}
-                value={mission.pickup}
+                name={`transporter${i}`}
+                value={mission.transporter}
                 onChange={(e) =>
                   setDay({
                     ...day,
                     missions: day.missions.map((m, j) =>
-                      j === i ? { ...m, pickup: e.target.value } : m,
+                      j === i ? { ...m, transporter: e.target.value } : m,
                     ),
                   })
                 }
               />
             </label>
-            <label>
-              Dépose
-              <input
-                type="time"
-                name={`dropoff${i}`}
-                value={mission.dropoff}
-                onChange={(e) =>
-                  setDay({
-                    ...day,
-                    missions: day.missions.map((m, j) =>
-                      j === i ? { ...m, dropoff: e.target.value } : m,
-                    ),
-                  })
-                }
-              />
-            </label>
-          </div>
-          <div className="employee-grid">
-            <label>Lieu de prise en charge
-              <input name={`pickupPlace${i}`} defaultValue={mission.pickupPlace} maxLength={120} />
-            </label>
-            <label>Lieu de dépose
-              <input name={`dropoffPlace${i}`} defaultValue={mission.dropoffPlace} maxLength={120} />
-            </label>
-          </div>
-        </fieldset>
+            <div className="employee-grid">
+              <label>
+                Prise en charge
+                <input
+                  type="time"
+                  name={`pickup${i}`}
+                  value={mission.pickup}
+                  onChange={(e) =>
+                    setDay({
+                      ...day,
+                      missions: day.missions.map((m, j) =>
+                        j === i ? { ...m, pickup: e.target.value } : m,
+                      ),
+                    })
+                  }
+                />
+              </label>
+              <label>
+                Dépose
+                <input
+                  type="time"
+                  name={`dropoff${i}`}
+                  value={mission.dropoff}
+                  onChange={(e) =>
+                    setDay({
+                      ...day,
+                      missions: day.missions.map((m, j) =>
+                        j === i ? { ...m, dropoff: e.target.value } : m,
+                      ),
+                    })
+                  }
+                />
+              </label>
+            </div>
+            <div className="employee-grid">
+              <label>Lieu de prise en charge
+                <input name={`pickupPlace${i}`} defaultValue={mission.pickupPlace} maxLength={120} />
+              </label>
+              <label>Lieu de dépose
+                <input name={`dropoffPlace${i}`} defaultValue={mission.dropoffPlace} maxLength={120} />
+              </label>
+            </div>
+          </fieldset>
+        </details>
       ))}
       <h3>Frais de la journée</h3>
       <div className="employee-grid">
