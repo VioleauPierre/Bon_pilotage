@@ -202,3 +202,29 @@
   padding: 0.5rem;
   text-align: left;
 }
+
+.admin-section-navigation {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid #dce3eb;
+}
+.admin-section-navigation a {
+  display: block;
+  padding: 0.7rem 0.85rem;
+  border-bottom: 3px solid transparent;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+.admin-section-navigation a:hover {
+  background: #f3f5f7;
+}
+.admin-section-navigation a[aria-current="page"] {
+  border-bottom-color: #e4ad00;
+  background: #fff5cf;
+}
+.admin-invite-section {
+  margin-block: 1.25rem;
+  scroll-margin-top: 1rem;
+}
