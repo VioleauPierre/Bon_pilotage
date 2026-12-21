@@ -17,7 +17,7 @@ export default async function HomePage() {
   return (
     <>
       <EmployeeNavigation admin={admin} name={employee?.pilot_name} active="bon" />
-      <BonPilotageApp key={employee?.user_id ?? "public"} assignedPilot={employee?.pilot_name} teammates={teammates} />
+      <BonPilotageApp key={employee?.user_id ?? "public"} assignedPilot={employee?.pilot_name} employeeId={employee?.user_id} teammates={teammates} />
     </>
   );
 }

@@ -554,3 +554,20 @@ button {
     width: 100%;
   }
 }
+
+.draft-panel { padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); display: grid; gap: 10px; }
+.draft-panel-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.draft-current { color: var(--muted); font-size: .88rem; font-weight: 700; }
+.draft-list { display: grid; gap: 8px; }
+.draft-list p { margin: 0; color: var(--muted); }
+.draft-item { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 8px; }
+.draft-item > div:first-child { display: grid; gap: 4px; overflow-wrap: anywhere; }
+.draft-item span { font-size: .86rem; color: var(--muted); }
+.draft-item-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.draft-item-actions .ghost-button { flex: 1; min-height: 42px; }
+.draft-save { border-color: var(--yellow); background: var(--yellow-soft); }
+
+.footer-actions.footer-actions-vertical.draft-footer { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.draft-footer .button, .draft-footer .draft-save { grid-column: 1 / -1; }
+.draft-footer .draft-skip { font-size: .85rem; padding: 6px 10px; }
+.draft-footer .draft-back { font-size: .85rem; }
