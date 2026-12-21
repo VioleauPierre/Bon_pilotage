@@ -22,10 +22,8 @@ import {
   createEmptyItineraryRow,
   createInitialDraft,
   filterFilledItineraryRows,
-  resetDraftAfterSuccess,
 } from "@/lib/format";
 import type { ItineraryDraftRow, SubmissionDraft, SubmissionMemory } from "@/lib/types";
-import Link from "next/link";
 import { type FormEvent, type MouseEvent, useEffect, useRef, useState } from "react";
 
 type Status =
@@ -34,6 +32,8 @@ type Status =
   | { type: "error"; message: string };
 
 type TextField = Extract<Exclude<keyof SubmissionDraft, "itinerary" | "pilotNames">, string>;
+
+import { pilotChoices } from "@/lib/pilot-names";
 
 const pilotOptions = options.pilotes.map((pilot) => pilot.prenom);
 
@@ -63,7 +63,8 @@ function SuggestionChips({ items, onPick }: { items: string[]; onPick: (value: s
   );
 }
 
-export function BonPilotageAppV2({ assignedPilot }: { assignedPilot?: string }) {
+export function BonPilotageAppV2({ assignedPilot, teammates = [] }: { assignedPilot?: string; teammates?: string[] }) {
+  const choices = pilotChoices([...(assignedPilot ? [assignedPilot] : []), ...teammates, ...pilotOptions]);
   function newDraft() {
     const initial = createInitialDraft();
     return assignedPilot ? { ...initial, pilotName: assignedPilot, pilotNames: [assignedPilot] } : initial;
@@ -258,7 +259,11 @@ export function BonPilotageAppV2({ assignedPilot }: { assignedPilot?: string }) 
     setStatus({ type: "idle" });
 
     const normalizedDraft = syncItineraryBoundaries({ ...draft, pilotName: draft.pilotNames.join(", ") });
-    const payload = { ...normalizedDraft, itinerary: filterFilledItineraryRows(normalizedDraft.itinerary) };
+    const payload = {
+      ...normalizedDraft,
+      itinerary: filterFilledItineraryRows(normalizedDraft.itinerary),
+      ...(assignedPilot && { additionalPilots: draft.pilotNames.slice(1) }),
+    };
 
     try {
       const response = await fetch("/api/submissions", {
@@ -283,7 +288,7 @@ export function BonPilotageAppV2({ assignedPilot }: { assignedPilot?: string }) 
           },
         }));
       }
-      setDraft(() => resetDraftAfterSuccess());
+      setDraft(newDraft());
       setCurrentStep(0);
       setIsReviewConfirmed(false);
       setStatus({ type: "success", message: result.message || "Le bon a été enregistré." });
@@ -337,12 +342,14 @@ export function BonPilotageAppV2({ assignedPilot }: { assignedPilot?: string }) 
           <section className="question-card">
             <span className="question-kicker">{pilotCountLabel(draft.pilotNames.length)}</span>
             <h2 className="question-title">{step.title}</h2>
-            <p className="question-description">{step.description}</p>
+            <p className="question-description">{assignedPilot
+              ? "Votre nom est déjà sélectionné. Ajoutez les pilotes qui vous accompagnent."
+              : step.description}</p>
             <div className="pilot-grid">
-              {(assignedPilot ? [assignedPilot] : pilotOptions).map((pilotName) => {
+              {choices.map((pilotName) => {
                 const selected = draft.pilotNames.includes(pilotName);
                 return (
-                  <button key={pilotName} className={`pilot-card${selected ? " pilot-card-active" : ""}`} type="button" disabled={Boolean(assignedPilot)} onClick={() => togglePilot(pilotName)}>
+                  <button key={pilotName} className={`pilot-card${selected ? " pilot-card-active" : ""}`} type="button" disabled={pilotName === assignedPilot} onClick={() => togglePilot(pilotName)}>
                     <span className="pilot-name">{pilotName}</span>
                     <span className="pilot-meta">{selected ? "Sélectionné" : "Disponible"}</span>
                   </button>
@@ -439,7 +446,6 @@ export function BonPilotageAppV2({ assignedPilot }: { assignedPilot?: string }) 
           <div className="app-brand-row">
             <span className="app-kicker">Bon de pilotage</span>
             <div className="app-header-actions">
-              <Link className="top-reset-button" href="/admin" prefetch={false}>Administration</Link>
               <button className="top-reset-button" type="button" onClick={resetForm} disabled={isSubmitting}>Réinitialiser</button>
             </div>
           </div>

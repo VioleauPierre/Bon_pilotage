@@ -2,39 +2,15 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { z } from "zod";
-import { adminAuthClient, allowAdminLogin } from "@/lib/admin-auth";
-import { findActiveEmployee, requireEmployee } from "@/lib/employee-auth";
+import { adminAuthClient } from "@/lib/admin-auth";
+import { requireEmployee } from "@/lib/employee-auth";
 import { getSupabaseAdminClient } from "@/lib/supabase";
 import { daySchema, expenseFields } from "@/lib/timesheet";
-
-export async function login(_: string, form: FormData) {
-  if (process.env.PILOTAGE_EMPLOYEE_LOGIN !== "1") return "L’espace salarié est désactivé.";
-  const credentials = z.object({
-    email: z.email().max(254),
-    password: z.string().min(1).max(256),
-  }).safeParse({ email: String(form.get("email") ?? "").trim(), password: form.get("password") });
-  if (!credentials.success) return "Identifiants invalides.";
-  try {
-    const client = await adminAuthClient();
-    if (!client) return "Connexion indisponible.";
-    if (!(await allowAdminLogin())) return "Trop de tentatives. Réessayez dans quelques minutes.";
-    const { data, error } = await client.auth.signInWithPassword(credentials.data);
-    if (error || !data.user) return "Identifiants invalides.";
-    if (!(await findActiveEmployee(data.user.id))) {
-      await client.auth.signOut({ scope: "local" });
-      return "Ce compte salarié n’est pas actif.";
-    }
-  } catch {
-    return "Connexion indisponible.";
-  }
-  redirect("/");
-}
 
 export async function logout() {
   const client = await adminAuthClient();
   await client?.auth.signOut({ scope: "local" });
-  redirect("/salarie");
+  redirect("/connexion");
 }
 
 export async function recordDay(_: string, form: FormData) {
@@ -45,6 +21,7 @@ export async function recordDay(_: string, form: FormData) {
   );
   const result = daySchema.safeParse({
     date: read("date"),
+    handledBons: form.getAll("handledBon"),
     start: read("start"),
     end: read("end"),
     missions: Array.from({ length: 3 }, (_, index) => ({

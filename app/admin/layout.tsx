@@ -19,7 +19,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <span className="admin-brand-mark" aria-hidden="true">EG</span>
             ELITE GUIDAGE
           </Link>
-          <Link href="/" className="admin-button" prefetch={false}>Formulaire des pilotes</Link>
+          <Link href="/" className="admin-button" prefetch={false}>Remplir un bon</Link>
         </div>
       </header>
       <main className="admin-main">

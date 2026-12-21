@@ -4,7 +4,8 @@ import { logout } from "./actions";
 export function EmployeeNavigation({
   name,
   active,
-}: { name?: string; active?: "bon" | "heures" }) {
+  admin = false,
+}: { admin?: boolean; name?: string; active?: "bon" | "heures" }) {
   return (
     <header className="employee-header">
       <div className="employee-header-inner">
@@ -12,10 +13,12 @@ export function EmployeeNavigation({
           <span className="employee-brand">ELITE GUIDAGE</span>
           {name && <span className="employee-name">{name}</span>}
         </div>
-        {name ? (
+        {admin ? (
+          <Link className="employee-session-link" href="/admin">Administration</Link>
+        ) : name ? (
           <form action={logout}><button className="employee-session-link">Déconnexion</button></form>
         ) : active === "bon" ? (
-          <Link className="employee-session-link" href="/salarie">Connexion salarié</Link>
+          <Link className="employee-session-link" href="/connexion">Connexion</Link>
         ) : <Link className="employee-session-link" href="/">Retour au bon</Link>}
       </div>
       {name && (
