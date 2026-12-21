@@ -1,0 +1,137 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { dayLabel, expenseFields, expenses, formatHours, formatMoney, workMinutes, type WorkDay } from "@/lib/timesheet";
+import { login, recordDay } from "./actions";
+
+export function Login() {
+  const [message, action, pending] = useActionState(login, "");
+  return (
+    <form action={action} className="employee-card employee-form employee-login">
+      <h1>Connexion salarié</h1>
+      <label>E-mail <input name="email" type="email" autoComplete="username" required /></label>
+      <label>Mot de passe <input name="password" type="password" autoComplete="current-password" required /></label>
+      {message && <p role="alert">{message}</p>}
+      <button className="employee-primary" disabled={pending}>Se connecter</button>
+    </form>
+  );
+}
+
+export function DayEditor({ initial }: { initial: WorkDay }) {
+  const [day, setDay] = useState(initial);
+  const [message, action, pending] = useActionState(recordDay, "");
+  return (
+    <form action={action} className="employee-card employee-form">
+      <input type="hidden" name="date" value={day.date} />
+      <h2>{dayLabel(day.date)}</h2>
+      <div className="employee-grid">
+        <label>
+          Départ du domicile
+          <input
+            type="time"
+            name="start"
+            value={day.start}
+            onChange={(e) => setDay({ ...day, start: e.target.value })}
+          />
+        </label>
+        <label>
+          Fin de journée
+          <input
+            type="time"
+            name="end"
+            value={day.end}
+            onChange={(e) => setDay({ ...day, end: e.target.value })}
+          />
+        </label>
+      </div>
+      <h3>Transporteurs et convois</h3>
+      {day.missions.map((mission, i) => (
+        <fieldset key={i}>
+          <legend>Convoi {i + 1}</legend>
+          <label>
+            Transporteur
+            <input
+              name={`transporter${i}`}
+              value={mission.transporter}
+              onChange={(e) =>
+                setDay({
+                  ...day,
+                  missions: day.missions.map((m, j) =>
+                    j === i ? { ...m, transporter: e.target.value } : m,
+                  ),
+                })
+              }
+            />
+          </label>
+          <div className="employee-grid">
+            <label>
+              Prise en charge
+              <input
+                type="time"
+                name={`pickup${i}`}
+                value={mission.pickup}
+                onChange={(e) =>
+                  setDay({
+                    ...day,
+                    missions: day.missions.map((m, j) =>
+                      j === i ? { ...m, pickup: e.target.value } : m,
+                    ),
+                  })
+                }
+              />
+            </label>
+            <label>
+              Dépose
+              <input
+                type="time"
+                name={`dropoff${i}`}
+                value={mission.dropoff}
+                onChange={(e) =>
+                  setDay({
+                    ...day,
+                    missions: day.missions.map((m, j) =>
+                      j === i ? { ...m, dropoff: e.target.value } : m,
+                    ),
+                  })
+                }
+              />
+            </label>
+          </div>
+          <div className="employee-grid">
+            <label>Lieu de prise en charge
+              <input name={`pickupPlace${i}`} defaultValue={mission.pickupPlace} maxLength={120} />
+            </label>
+            <label>Lieu de dépose
+              <input name={`dropoffPlace${i}`} defaultValue={mission.dropoffPlace} maxLength={120} />
+            </label>
+          </div>
+        </fieldset>
+      ))}
+      <h3>Frais de la journée</h3>
+      <div className="employee-grid">
+        {expenseFields.map(({ key, label, rate }) => (
+          <label key={key}>
+            {label}
+            <span className="employee-expense">
+              <input
+                name={key}
+                type="checkbox"
+                checked={day[key] > 0}
+                onChange={(event) => setDay({ ...day, [key]: event.target.checked ? rate : 0 })}
+              />
+              {formatMoney(day[key] || rate)}
+            </span>
+          </label>
+        ))}
+      </div>
+      <div className="employee-totals">
+        <strong>{formatHours(workMinutes(day))}</strong>
+        <strong>{formatMoney(expenses(day))}</strong>
+      </div>
+      {message && <p role="status">{message}</p>}
+      <button disabled={pending} className="employee-primary">
+        {pending ? "Enregistrement…" : "Enregistrer la journée"}
+      </button>
+    </form>
+  );
+}

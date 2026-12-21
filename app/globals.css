@@ -554,3 +554,19 @@ button {
     width: 100%;
   }
 }
+
+.bp-employee-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: #ffe454;
+  color: #242323;
+}
+.bp-employee-nav a, .bp-employee-nav button {
+  padding: 0.4rem;
+  color: inherit;
+  font: inherit;
+}

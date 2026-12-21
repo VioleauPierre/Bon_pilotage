@@ -21,13 +21,17 @@ export function isAllowedAdminUserId(id: unknown): id is string {
   return id === primary || id === getSecondAdminUserId();
 }
 
-export async function adminAuthClient() {
+export async function adminAuthClient(readOnly = false) {
   const store = await cookies();
   return createAdminAuthClient({
     getAll: () => store.getAll(),
     setAll: (values) => {
       for (const { name, value, options } of values) {
-        store.set(name, value, options);
+        try {
+          store.set(name, value, options);
+        } catch (error) {
+          if (!readOnly) throw error;
+        }
       }
     },
   });
