@@ -1,7 +1,7 @@
-import Link from "next/link";
+import { MonthlyCalendar } from "./calendar";
 import { requireAdmin } from "@/lib/admin-auth";
-import { dayLabel, expenseFields, expenses, formatHours, formatMoney, workMinutes } from "@/lib/timesheet";
-import { getTeamHours, hoursFilters, teamTotals } from "@/lib/work-days";
+import { dayLabel, expenseFields, expenses, formatHours, formatMoney, todayParis, workMinutes } from "@/lib/timesheet";
+import { getTeamHours, hoursFilters } from "@/lib/work-days";
 import { changeEmployeeAccess } from "./actions";
 import { InviteForm } from "./invite-form";
 
@@ -13,7 +13,14 @@ export default async function TeamHours({
   const { month, employee } = hoursFilters(search.month, search.employee);
   const { employees, days } = await getTeamHours(month, employee);
   const selected = employees.find(({ user_id }) => user_id === employee);
-  const totals = teamTotals(days);
+  const people = employees.filter(person => !employee || person.user_id === employee).map(person => ({
+    id: person.user_id,
+    name: person.pilot_name + (person.active ? "" : " · Inactif"),
+    entries: Object.fromEntries(days.filter(row => row.employeeId === person.user_id).map(({ day }) => {
+      const { date, start, end, breakfast, lunch, dinner, rf } = day;
+      return [date, { date, start, end, breakfast, lunch, dinner, rf, minutes: workMinutes(day), cents: expenses(day) }];
+    })),
+  }));
   const exportQuery = new URLSearchParams({ month });
   if (employee) exportQuery.set("employee", employee);
   const allMonthsQuery = new URLSearchParams(exportQuery);
@@ -28,7 +35,7 @@ export default async function TeamHours({
       </div>
 
       <section className="admin-panel admin-list" aria-label="Période et exports">
-        <form className="admin-hours-filters">
+        <form key={exportQuery.toString()} className="admin-hours-filters">
           <label>Mois <input type="month" name="month" defaultValue={month} required /></label>
           <label>Salarié <select name="employee" defaultValue={employee ?? ""}>
             <option value="">Toute l’équipe</option>
@@ -50,7 +57,9 @@ export default async function TeamHours({
         <div className="admin-panel"><dt>Journées saisies</dt><dd>{days.length}</dd></div>
       </dl>
 
-      <section className="admin-panel admin-list">
+      <MonthlyCalendar month={month} today={todayParis()} people={people} employee={employee} />
+
+      {selected && <section className="admin-panel admin-list">
         <div className="admin-hours-section-heading">
           <h2>{selected?.pilot_name ?? "Équipe"}</h2>
           {selected && (
@@ -61,20 +70,6 @@ export default async function TeamHours({
             </form>
           )}
         </div>
-        {!employee && employees.length > 0 && (
-          <ul className="admin-hours-roster">
-            {employees.map((person) => {
-              const total = totals.get(person.user_id);
-              return <li key={person.user_id}>
-                <Link href={`?month=${month}&employee=${person.user_id}`}>
-                  <strong>{person.pilot_name}{person.active ? "" : " · Inactif"}</strong>
-                  <span>{formatHours(total?.minutes ?? 0)} · {formatMoney(total?.cents ?? 0)}</span>
-                  <span aria-hidden="true">›</span>
-                </Link>
-              </li>;
-            })}
-          </ul>
-        )}
         {days.length === 0 && <p className="admin-empty">Aucune journée enregistrée sur cette période.</p>}
         {employee && days.length > 0 && (
           <div className="admin-hours-days">
@@ -98,7 +93,7 @@ export default async function TeamHours({
             ))}
           </div>
         )}
-      </section>
+      </section>}
 
       {process.env.PILOTAGE_EMPLOYEE_LOGIN === "1" && (
         <section id="inviter" className="admin-panel admin-list admin-invite-section">
