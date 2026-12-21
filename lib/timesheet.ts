@@ -17,6 +17,7 @@ export const daySchema = z.object({
   start: time,
   end: time,
   missions: z.array(mission).length(3),
+  handledBons: z.array(z.uuid()).default([]),
   breakfast: amount,
   lunch: amount,
   dinner: amount,
@@ -26,6 +27,7 @@ export type WorkDay = z.infer<typeof daySchema>;
 export function emptyDay(date: string): WorkDay {
   return {
     date,
+    handledBons: [],
     start: "",
     end: "",
     missions: Array.from({ length: 3 }, () => ({

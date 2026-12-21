@@ -17,12 +17,13 @@ export function Login() {
   );
 }
 
-export function DayEditor({ initial }: { initial: WorkDay }) {
+export function DayEditor({ initial, filled }: { initial: WorkDay; filled: number[] }) {
   const [day, setDay] = useState(initial);
   const [message, action, pending] = useActionState(recordDay, "");
   return (
     <form action={action} className="employee-card employee-form">
       <input type="hidden" name="date" value={day.date} />
+      {day.handledBons.map(id => <input key={id} type="hidden" name="handledBon" value={id} />)}
       <h2>{dayLabel(day.date)}</h2>
       <div className="employee-grid">
         <label>
@@ -48,7 +49,7 @@ export function DayEditor({ initial }: { initial: WorkDay }) {
       {day.missions.map((mission, i) => (
         <details className="employee-mission" key={i}
           open={i === 0 || Object.values(initial.missions[i]).some(Boolean)}>
-          <summary>Convoi {i + 1}</summary>
+          <summary>Convoi {i + 1}{filled.includes(i) && <small> · Prérempli depuis un bon</small>}</summary>
           <fieldset aria-label={`Convoi ${i + 1}`}>
             <label>
               Transporteur
@@ -101,10 +102,20 @@ export function DayEditor({ initial }: { initial: WorkDay }) {
             </div>
             <div className="employee-grid">
               <label>Lieu de prise en charge
-                <input name={`pickupPlace${i}`} defaultValue={mission.pickupPlace} maxLength={120} />
+                <input name={`pickupPlace${i}`} value={mission.pickupPlace} maxLength={120}
+                  onChange={(event) => setDay({
+                    ...day,
+                    missions: day.missions.map((entry, index) =>
+                      index === i ? { ...entry, pickupPlace: event.target.value } : entry),
+                  })} />
               </label>
               <label>Lieu de dépose
-                <input name={`dropoffPlace${i}`} defaultValue={mission.dropoffPlace} maxLength={120} />
+                <input name={`dropoffPlace${i}`} value={mission.dropoffPlace} maxLength={120}
+                  onChange={(event) => setDay({
+                    ...day,
+                    missions: day.missions.map((entry, index) =>
+                      index === i ? { ...entry, dropoffPlace: event.target.value } : entry),
+                  })} />
               </label>
             </div>
           </fieldset>

@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { z } from "zod";
+import { pilotChoices } from "@/lib/pilot-names";
 import { getEmployee } from "@/lib/employee-auth";
 import { NextResponse } from "next/server";
 import { getMailConfiguration, getSendEmailSetting } from "@/lib/admin-settings";
@@ -70,9 +72,17 @@ export async function POST(request: Request) {
   if (!employee && request.headers.get("X-Pilotage-Employee-Form") === "1") {
     return NextResponse.json({ ok: false, message: "Reconnectez-vous pour transmettre ce bon à votre nom." }, { status: 401 });
   }
-  const parsed = parseSubmission(employee && body && typeof body === "object"
-    ? { ...body, pilotName: employee.pilot_name, pilotNames: [employee.pilot_name] }
-    : body);
+  let input = body;
+  if (employee && body && typeof body === "object") {
+    const companions = z.array(z.string().trim().min(1).max(120)).max(7)
+      .safeParse("additionalPilots" in body ? body.additionalPilots : []);
+    if (!companions.success) {
+      return NextResponse.json({ ok: false, message: "Vérifiez les pilotes accompagnants (7 maximum)." }, { status: 400 });
+    }
+    const pilotNames = pilotChoices([employee.pilot_name, ...companions.data]);
+    input = { ...body, pilotName: pilotNames.join(", "), pilotNames };
+  }
+  const parsed = parseSubmission(input);
   if (!parsed.success) {
     return NextResponse.json({ ok: false, message: parsed.message }, { status: 400 });
   }

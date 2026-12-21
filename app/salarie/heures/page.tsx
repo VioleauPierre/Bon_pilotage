@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { loadConvoys } from "@/lib/employee-convoys";
 import { requireEmployee } from "@/lib/employee-auth";
 import { getEmployeeDays } from "@/lib/work-days";
 import {
@@ -28,6 +29,8 @@ export default async function Hours({
     const day = addDays(week, i);
     return all.find((d) => d.date === day) ?? emptyDay(day);
   });
+  const saved = days.find((d) => d.date === date)!;
+  const prefill = await loadConvoys(saved, employee.user_id).catch(() => null);
   const month = all.filter((d) => d.date.slice(0, 7) === date.slice(0, 7));
   return (
     <main className="employee-main">
@@ -70,7 +73,11 @@ export default async function Hours({
           </Link>
         ))}
       </nav>
-      <DayEditor key={date} initial={days.find((d) => d.date === date)!} />
+      {!prefill && <p role="alert">Bons indisponibles. Vous pouvez saisir les convois manuellement.</p>}
+      {prefill && prefill.overflow > 0 && (
+        <p role="status">Trois convois sont déjà renseignés. Bons supplémentaires pour cette journée : {prefill.overflow}.</p>
+      )}
+      <DayEditor key={date} initial={prefill?.initial ?? saved} filled={prefill?.filled ?? []} />
     </main>
   );
 }

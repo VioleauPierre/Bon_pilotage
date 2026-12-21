@@ -45,6 +45,7 @@ export async function recordDay(_: string, form: FormData) {
   );
   const result = daySchema.safeParse({
     date: read("date"),
+    handledBons: form.getAll("handledBon"),
     start: read("start"),
     end: read("end"),
     missions: Array.from({ length: 3 }, (_, index) => ({
