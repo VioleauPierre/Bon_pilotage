@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getEmployee } from "@/lib/employee-auth";
+import { EmployeeNavigation } from "./navigation";
 import "./timesheet.css";
 
 export const dynamic = "force-dynamic";
@@ -10,10 +10,7 @@ export default async function EmployeeLayout({ children }: { children: React.Rea
   const employee = await getEmployee().catch(() => null);
   return (
     <div className="employee-shell">
-      <nav className="bp-employee-nav" aria-label="Espace salarié">
-        <Link href="/">Bon de pilotage</Link>
-        {employee && <Link href="/salarie/heures">Heures et frais</Link>}
-      </nav>
+      <EmployeeNavigation name={employee?.pilot_name} active={employee ? "heures" : undefined} />
       {children}
     </div>
   );
