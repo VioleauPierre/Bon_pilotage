@@ -59,17 +59,16 @@ function confirmation(bonNumber: string, emailStatus: string, memory?: Awaited<R
 
 export async function POST(request: Request) {
   const body: unknown = await request.json().catch(() => null);
-  const employeeRequired = process.env.PILOTAGE_EMPLOYEE_LOGIN === "1";
   let employee = null;
-  if (employeeRequired) {
+  if (process.env.PILOTAGE_EMPLOYEE_LOGIN === "1") {
     try {
       employee = await getEmployee();
     } catch {
       return NextResponse.json({ ok: false, message: failureMessage }, { status: 503 });
     }
-    if (!employee) {
-      return NextResponse.json({ ok: false, message: "Reconnectez-vous pour transmettre ce bon." }, { status: 401 });
-    }
+  }
+  if (!employee && request.headers.get("X-Pilotage-Employee-Form") === "1") {
+    return NextResponse.json({ ok: false, message: "Reconnectez-vous pour transmettre ce bon à votre nom." }, { status: 401 });
   }
   const parsed = parseSubmission(employee && body && typeof body === "object"
     ? { ...body, pilotName: employee.pilot_name, pilotNames: [employee.pilot_name] }

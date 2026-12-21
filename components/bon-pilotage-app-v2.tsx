@@ -263,7 +263,10 @@ export function BonPilotageAppV2({ assignedPilot }: { assignedPilot?: string }) 
     try {
       const response = await fetch("/api/submissions", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(assignedPilot ? { "X-Pilotage-Employee-Form": "1" } : {}),
+        },
         body: JSON.stringify(payload),
       });
       const result = (await response.json()) as { ok?: boolean; message?: string; memory?: SubmissionMemory };
