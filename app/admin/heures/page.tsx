@@ -35,10 +35,10 @@ export default async function TeamHours({
         <a className="admin-button" href={`/api/admin/heures?${allMonthsQuery}`}>Excel de tout l’historique</a>
       </form>
       {process.env.PILOTAGE_EMPLOYEE_LOGIN === "1" && (
-        <details>
-          <summary>Inviter un salarié</summary>
+        <section className="admin-invite-section">
+          <h2>Inviter un salarié</h2>
           <InviteForm />
-        </details>
+        </section>
       )}
       <h2>{selected?.pilot_name ?? "Équipe"}</h2>
       {selected && <form action={changeEmployeeAccess}>

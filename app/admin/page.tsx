@@ -77,9 +77,6 @@ export default async function AdminPage({ searchParams: raw }: {
 
       <section className="admin-panel admin-list" aria-labelledby="history-title">
         <h2 id="history-title">Historique des bons</h2>
-        {process.env.PILOTAGE_EMPLOYEE_LOGIN === "1" && (
-          <Link href="/admin/heures" className="admin-button">Heures et frais de l’équipe</Link>
-        )}
         <DashboardFilters filters={filters} />
         {filters.error && <p role="alert" className="admin-error">{filters.error}</p>}
 
