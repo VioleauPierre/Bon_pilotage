@@ -1,6 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useBonDrafts } from "@/components/use-bon-drafts";
+import { bonDraftSchema, draftSnapshot, type BonDraft } from "@/lib/bon-drafts";
 import { CitySuggestField } from "@/components/city-suggest-field";
 import options from "@/data/bon-pilotage-options.json";
 import {
@@ -64,7 +66,7 @@ function SuggestionChips({ items, onPick }: { items: string[]; onPick: (value: s
   );
 }
 
-export function BonPilotageAppV2({ assignedPilot, teammates = [] }: { assignedPilot?: string; teammates?: string[] }) {
+export function BonPilotageAppV2({ assignedPilot, employeeId, teammates = [] }: { assignedPilot?: string; employeeId?: string; teammates?: string[] }) {
   const router = useRouter();
   const choices = pilotChoices([...(assignedPilot ? [assignedPilot] : []), ...teammates, ...pilotOptions]);
   function newDraft() {
@@ -78,6 +80,22 @@ export function BonPilotageAppV2({ assignedPilot, teammates = [] }: { assignedPi
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitting = useRef(false);
   const [isReviewConfirmed, setIsReviewConfirmed] = useState(false);
+  const drafts = useBonDrafts(employeeId);
+  const [activeDraftId, setActiveDraftId] = useState<string>();
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [showDrafts, setShowDrafts] = useState(false);
+  const baseline = useRef(draftSnapshot(draft, currentStep));
+  const dirty = draftSnapshot(draft, currentStep) !== baseline.current;
+
+  useEffect(() => {
+    if (!dirty) return;
+    function warn(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
   const step = flowSteps[currentStep];
   const previewData = buildPreviewData(draft);
@@ -117,11 +135,68 @@ export function BonPilotageAppV2({ assignedPilot, teammates = [] }: { assignedPi
     setStatus((current) => (current.type === "idle" ? current : { type: "idle" }));
   }
 
-  function resetForm() {
-    setDraft(newDraft());
+  function resetForm(force = false) {
+    if (!force && dirty && !window.confirm("Les modifications non sauvegardées seront perdues. Commencer un nouveau bon ?")) return;
+    const initial = newDraft();
+    baseline.current = draftSnapshot(initial, 0);
+    setActiveDraftId(undefined);
+    setDraft(initial);
     setCurrentStep(0);
     setIsReviewConfirmed(false);
     setStatus({ type: "idle" });
+  }
+
+  async function saveDraft() {
+    if (savingDraft || isSubmitting) return;
+    const id = activeDraftId ?? window.crypto.randomUUID();
+    const parsed = bonDraftSchema.safeParse({
+      id, draft, step: currentStep, updatedAt: new Date().toISOString(),
+    });
+    if (!parsed.success) {
+      setStatus({ type: "error", message: "Impossible de sauvegarder ce brouillon. Vérifiez la longueur des champs." });
+      return;
+    }
+    setSavingDraft(true);
+    try {
+      const result = await drafts.save(parsed.data);
+      if (!result.ok) {
+        setStatus({ type: "error", message: "Sauvegarde impossible. Ne fermez pas cette page avant de réessayer." });
+        return;
+      }
+      baseline.current = draftSnapshot(draft, currentStep);
+      setActiveDraftId(id);
+      setStatus({ type: "success", message: result.synced ? "Brouillon sauvegardé sur votre compte. Aucun bon transmis." : "Brouillon sauvegardé sur cet appareil. Aucun bon transmis." });
+    } finally { setSavingDraft(false); }
+  }
+
+  function resumeDraft(record: BonDraft) {
+    if (dirty && !window.confirm("Les modifications non sauvegardées seront perdues. Reprendre ce brouillon ?")) return;
+    const restored = assignedPilot
+      ? { ...record.draft, pilotNames: pilotChoices([assignedPilot, ...record.draft.pilotNames]), pilotName: pilotChoices([assignedPilot, ...record.draft.pilotNames]).join(", ") }
+      : record.draft;
+    baseline.current = draftSnapshot(restored, record.step);
+    setDraft(restored);
+    setCurrentStep(record.step);
+    setActiveDraftId(record.id);
+    setIsReviewConfirmed(false);
+    setShowDrafts(false);
+    clearStatus();
+  }
+
+  async function deleteDraft(record: BonDraft) {
+    if (!window.confirm("Supprimer définitivement ce brouillon ?")) return;
+    setSavingDraft(true);
+    try {
+      const result = await drafts.remove(record.id);
+      if (!result.ok) {
+        setStatus({ type: "error", message: "Suppression impossible. Réessayez." });
+        return;
+      }
+      if (record.id === activeDraftId) resetForm(true);
+      setStatus({ type: "success", message: employeeId && !result.synced
+        ? "Brouillon supprimé sur cet appareil. La suppression sur le compte sera retentée lors de la prochaine connexion."
+        : "Brouillon supprimé." });
+    } finally { setSavingDraft(false); }
   }
 
   function invalidateReview() {
@@ -133,9 +208,19 @@ export function BonPilotageAppV2({ assignedPilot, teammates = [] }: { assignedPi
     invalidateReview();
     setDraft((current) => {
       const next = { ...current, [field]: value } as SubmissionDraft;
-      if (["pickupDate", "pickupTime", "endDate", "endTime", "departureCity", "arrivalCity"].includes(field)) {
-        return syncItineraryBoundaries(next);
+      // Only update the boundary the user actually edited. Other partial itinerary
+      // rows (including today's arrival when the final arrival is unknown) stay intact.
+      const itinerary = next.itinerary.map(row => ({ ...row }));
+      if (itinerary.length) {
+        const first = itinerary[0], last = itinerary[itinerary.length - 1];
+        if (field === "pickupDate") first.date = value;
+        if (field === "pickupTime") first.departureTime = value;
+        if (field === "departureCity") first.departureCity = value;
+        if (field === "endDate" && itinerary.length > 1) last.date = value;
+        if (field === "endTime") last.arrivalTime = value;
+        if (field === "arrivalCity") last.arrivalCity = value;
       }
+      next.itinerary = itinerary;
       return next;
     });
   }
@@ -168,9 +253,10 @@ export function BonPilotageAppV2({ assignedPilot, teammates = [] }: { assignedPi
       if (current.itinerary.length >= MAX_ITINERARY_ROWS) return current;
       const itinerary = current.itinerary.map((row) => ({ ...row }));
       const lastIndex = itinerary.length - 1;
-      if (lastIndex >= 0) itinerary[lastIndex] = { ...itinerary[lastIndex], arrivalCity: "", arrivalTime: "" };
-      itinerary.push(createNextItineraryRow(current));
-      return syncItineraryBoundaries({ ...current, itinerary });
+      // Keep any completed intermediate stop when adding the next day.
+      const previous = itinerary[lastIndex];
+      itinerary.push({ ...createNextItineraryRow(current), departureCity: previous?.arrivalCity ?? "" });
+      return { ...current, itinerary };
     });
   }
 
@@ -181,11 +267,12 @@ export function BonPilotageAppV2({ assignedPilot, teammates = [] }: { assignedPi
       const itinerary = current.itinerary.length === 1
         ? [createEmptyItineraryRow({ date: current.pickupDate })]
         : current.itinerary.filter((_, rowIndex) => rowIndex !== index);
-      return syncItineraryBoundaries({ ...current, itinerary });
+      return { ...current, itinerary };
     });
   }
 
   function reuseMainRoute() {
+    if (draft.itinerary.length > 1 && !window.confirm("Remplacer toutes les lignes de trajet par le trajet principal ?")) return;
     clearStatus();
     invalidateReview();
     setDraft((current) => syncItineraryBoundaries({
@@ -236,7 +323,7 @@ export function BonPilotageAppV2({ assignedPilot, teammates = [] }: { assignedPi
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting.current) return;
+    if (submitting.current || savingDraft) return;
 
     if (!isReviewConfirmed) {
       setStatus({
@@ -290,10 +377,13 @@ export function BonPilotageAppV2({ assignedPilot, teammates = [] }: { assignedPi
           },
         }));
       }
-      setDraft(newDraft());
-      setCurrentStep(0);
-      setIsReviewConfirmed(false);
-      setStatus({ type: "success", message: result.message || "Le bon a été enregistré." });
+      let cleanup = "";
+      if (activeDraftId) {
+        const removed = await drafts.remove(activeDraftId);
+        if (!removed.ok || (employeeId && !removed.synced)) cleanup = " Le brouillon a été transmis ; sa suppression synchronisée reste à confirmer.";
+      }
+      resetForm(true);
+      setStatus({ type: "success", message: (result.message || "Le bon a été enregistré.") + cleanup });
       if (assignedPilot) router.refresh();
     } catch (error) {
       const message = error instanceof Error && !(error instanceof TypeError)
@@ -438,9 +528,9 @@ export function BonPilotageAppV2({ assignedPilot, teammates = [] }: { assignedPi
 
   const primaryFooterAction = isLastStep
     ? isReviewConfirmed
-      ? <button className="button" type="submit" disabled={isSubmitting}>{isSubmitting ? "Transmission en cours…" : "Transmettre le bon"}</button>
-      : <button className="button" type="button" onClick={confirmReview} disabled={isSubmitting}>Valider le résumé</button>
-    : <button className="button" type="button" onClick={nextStep} disabled={isSubmitting}>Continuer</button>;
+      ? <button className="button" type="submit" disabled={isSubmitting || savingDraft}>{isSubmitting ? "Transmission en cours…" : "Transmettre le bon"}</button>
+      : <button className="button" type="button" onClick={confirmReview} disabled={isSubmitting || savingDraft}>Valider le résumé</button>
+    : <button className="button" type="button" onClick={nextStep} disabled={isSubmitting || savingDraft}>Continuer</button>;
 
   return (
     <main className="app-shell">
@@ -449,7 +539,7 @@ export function BonPilotageAppV2({ assignedPilot, teammates = [] }: { assignedPi
           <div className="app-brand-row">
             <span className="app-kicker">Bon de pilotage</span>
             <div className="app-header-actions">
-              <button className="top-reset-button" type="button" onClick={resetForm} disabled={isSubmitting}>Réinitialiser</button>
+              <button className="top-reset-button" type="button" onClick={() => resetForm()} disabled={isSubmitting || savingDraft}>Nouveau bon</button>
             </div>
           </div>
           <div className="app-meta">
@@ -457,15 +547,39 @@ export function BonPilotageAppV2({ assignedPilot, teammates = [] }: { assignedPi
             <div className="progress-track" aria-hidden="true"><span className="progress-fill" style={{ width: `${progress}%` }} /></div>
           </div>
         </header>
+        <section className="draft-panel" aria-label="Brouillons">
+          <div className="draft-panel-header">
+            <button type="button" className="ghost-button" onClick={() => setShowDrafts(value => !value)} aria-expanded={showDrafts} disabled={!drafts.ready || savingDraft || isSubmitting}>
+              Mes brouillons ({drafts.records.length})
+            </button>
+            <span className="draft-current">{activeDraftId ? "Brouillon en cours" : "Nouveau bon"}{dirty ? " · Non sauvegardé" : ""}</span>
+          </div>
+          {showDrafts && <div className="draft-list">
+            {!drafts.records.length && <p>Aucun brouillon enregistré.</p>}
+            {drafts.records.map(record => <div className="draft-item" key={record.id}>
+              <div><strong>{record.draft.transporter || "Bon sans transporteur"}</strong>
+                <span>{record.draft.bonNumber} · {record.draft.pickupDate || "Date à compléter"}</span>
+                <span>Modifié le {new Date(record.updatedAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</span>
+                <span>{[record.draft.departureCity, record.draft.arrivalCity].filter(Boolean).join(" → ") || "Trajet à compléter"}</span>
+              </div>
+              <div className="draft-item-actions">
+                <button className="ghost-button" type="button" disabled={savingDraft || isSubmitting} onClick={() => resumeDraft(record)}>Reprendre</button>
+                <button className="ghost-button" type="button" disabled={savingDraft || isSubmitting} onClick={() => deleteDraft(record)}>Supprimer</button>
+              </div>
+            </div>)}
+          </div>}
+        </section>
         {status.type === "success" ? <div className="status status-success">{status.message}</div> : null}
         {status.type === "error" ? <div className="status status-error">{status.message}</div> : null}
         <form className="question-flow" onSubmit={handleSubmit}>
           <div className="question-stage" key={step.id}>{renderStep()}</div>
           <div className="visually-hidden" aria-hidden="true"><label htmlFor="website">Ne pas remplir</label><input id="website" tabIndex={-1} autoComplete="off" value={draft.website} onChange={(event) => updateTextField("website", event.target.value)} /></div>
           <footer className="app-footer">
-            <div className="footer-actions footer-actions-vertical">
+            <div className="footer-actions footer-actions-vertical draft-footer">
               {primaryFooterAction}
-              <button className="ghost-button" type="button" onClick={() => { clearStatus(); setIsReviewConfirmed(false); setCurrentStep((index) => Math.max(index - 1, 0)); }} disabled={isFirstStep || isSubmitting}>Précédent</button>
+              <button className="ghost-button draft-save" type="button" onClick={saveDraft} disabled={savingDraft || isSubmitting || !drafts.ready}>{savingDraft ? "Sauvegarde…" : "Sauvegarder le brouillon"}</button>
+              {!isLastStep && <button className="ghost-button draft-skip" type="button" disabled={savingDraft || isSubmitting} onClick={() => { clearStatus(); setCurrentStep(index => Math.min(index + 1, flowSteps.length - 1)); }}>Compléter cette étape plus tard</button>}
+              <button className="ghost-button draft-back" type="button" onClick={() => { clearStatus(); setIsReviewConfirmed(false); setCurrentStep((index) => Math.max(index - 1, 0)); }} disabled={isFirstStep || isSubmitting || savingDraft}>Précédent</button>
             </div>
           </footer>
         </form>
