@@ -250,3 +250,33 @@
   .admin-hours-roster a > span:first-of-type { grid-column: 1; grid-row: 2; }
   .admin-hours-roster a > span:last-of-type { grid-column: 2; grid-row: 1 / span 2; }
 }
+
+.admin-hours { grid-template-columns: minmax(0, 1fr); }
+.calendar { min-width: 0; overflow: hidden; font-variant-numeric: tabular-nums; }
+.calendar-head { display: flex; padding: 1rem; align-items: center; justify-content: space-between; gap: .75rem; }
+.calendar-head h2 { margin: 0; text-transform: capitalize; }
+.calendar-head p { color: var(--admin-muted); font-size: .85rem; margin: .35rem 0 0; }
+.calendar-head .admin-inline-actions { flex-wrap: nowrap; }
+.calendar-head a, .calendar dialog button { width: 44px; font-size: 1.4rem; }
+.calendar-scroll { overflow: auto; max-height: 65vh; }
+.calendar table { border-spacing: 0; width: 100%; font-size: .88rem; }
+.calendar :is(td,th) { text-align: center; min-width: 88px; padding: .3rem; border-top: 1px solid #e1e6eb; border-right: 1px solid #e1e6eb; }
+.calendar th { background: white; }
+.calendar thead th { position: sticky; top: 0; z-index: 2; background: #f5f7f9; padding-block: .6rem; }
+.calendar th:first-child { position: sticky; left: 0; min-width: clamp(115px, 21vw, 190px); max-width: 190px; text-align: left; padding: .7rem; z-index: 1; }
+.calendar thead th:first-child { z-index: 3; }
+.calendar th a { color: var(--admin-ink); text-underline-offset: 3px; }
+.calendar small { display: block; font-size: .77rem; font-weight: 500; color: var(--admin-muted); margin: .15rem 0; }
+.calendar td span { color: #a4afba; }
+.calendar .is-weekend { background: #edf1f5; }
+.calendar .is-today { background: #fff7d1; }
+.calendar thead .is-today { background: var(--admin-yellow); }
+.calendar td button { font: inherit; font-weight: 750; color: #183e38; background: #dcf4ea; border: 0; border-radius: 7px; cursor: pointer; padding: .55rem .1rem; width: 100%; }
+.calendar td button:hover { background: #bae7d6; }
+.calendar dialog { width: min(390px, 90vw); border: none; border-radius: 16px; padding: 1.4rem; margin: auto; color: var(--admin-ink); }
+.calendar dialog::backdrop { background: #12233580; }
+.calendar dialog form { float: right; }
+.calendar dialog dl { clear: both; margin: 1rem 0 0; }
+.calendar dialog dl div { display: flex; justify-content: space-between; border-top: 1px solid var(--admin-line); padding: .7rem 0; }
+.calendar dialog dl div:last-child { font-weight: 800; }
+.calendar dialog dd { margin: 0; }
