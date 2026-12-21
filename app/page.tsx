@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { BonPilotageApp } from "@/components/bon-pilotage-app";
 import { getEmployee } from "@/lib/employee-auth";
-import { logout } from "./salarie/actions";
+import { EmployeeNavigation } from "./salarie/navigation";
+import "./salarie/timesheet.css";
 
 export const dynamic = "force-dynamic";
 
@@ -13,15 +13,7 @@ export default async function HomePage() {
   });
   return (
     <>
-      <nav className="bp-employee-nav" aria-label="Espace salarié">
-        <Link href="/">Bon de pilotage</Link>
-        {employee ? (
-          <>
-            <Link href="/salarie/heures">Heures et frais</Link>
-            <form action={logout}><button type="submit">Déconnexion</button></form>
-          </>
-        ) : <Link href="/salarie">Connexion salarié</Link>}
-      </nav>
+      <EmployeeNavigation name={employee?.pilot_name} active="bon" />
       <BonPilotageApp key={employee?.user_id ?? "public"} assignedPilot={employee?.pilot_name} />
     </>
   );

@@ -55,10 +55,12 @@ export default async function Hours({
           {formatMoney(month.reduce((n, d) => n + expenses(d), 0))}
         </p>
       </div>
-      <nav className="employee-days">
+      <nav className="employee-days" aria-label="Jour à modifier">
         {days.map((d) => (
           <Link
             className={d.date === date ? "active" : ""}
+            aria-current={d.date === date ? "date" : undefined}
+            aria-label={dayLabel(d.date)}
             key={d.date}
             href={`?date=${d.date}`}
           >

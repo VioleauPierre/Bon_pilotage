@@ -13,6 +13,7 @@ export function createAdminAuthClient(cookies: CookieMethodsServer) {
       path: "/",
       httpOnly: true,
       sameSite: "lax",
+      maxAge: 400 * 24 * 60 * 60,
       secure: process.env.NODE_ENV === "production" &&
         (process.env.VERCEL === "1" || process.env.ADMIN_LOCAL_HTTP !== "1"),
     },

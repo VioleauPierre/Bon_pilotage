@@ -185,24 +185,6 @@
   .admin-row-actions .admin-inline-actions { display: flex; margin-right: 0; }
 }
 
-.bp-hours-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 0.75rem;
-}
-.bp-hours-filters label {
-  display: grid;
-  gap: 0.3rem;
-}
-.bp-hours-table {
-  overflow-x: auto;
-}
-.bp-hours-table th, .bp-hours-table td {
-  padding: 0.5rem;
-  text-align: left;
-}
-
 .admin-section-navigation {
   display: flex;
   gap: 0.25rem;
@@ -225,6 +207,46 @@
   background: #fff5cf;
 }
 .admin-invite-section {
-  margin-block: 1.25rem;
   scroll-margin-top: 1rem;
+}
+
+.admin-hours {
+  display: grid;
+  gap: 1rem;
+}
+.admin-hours .admin-page-heading, .admin-hours .admin-metrics { margin: 0; }
+.admin-hours-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.admin-hours-filters, .bp-hours-filters {
+  display: grid;
+  grid-template-columns: minmax(8rem, 0.8fr) minmax(12rem, 1.3fr) auto;
+  align-items: end;
+  gap: .75rem;
+  max-width: 46rem;
+}
+.bp-hours-filters > :is(p, label:last-child) { grid-column: 1 / -1; }
+.admin-hours-exports { margin-top: .9rem; }
+.admin-hours-section-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; }
+.admin-hours-roster { list-style: none; padding: 0; margin: .35rem 0 0; }
+.admin-hours-roster li + li, .admin-hours-days details + details { border-top: 1px solid var(--admin-line); }
+.admin-hours-roster a, .admin-hours-days summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: .75rem;
+  padding: .8rem 0;
+  color: inherit;
+  text-decoration: none;
+}
+.admin-hours-roster a:hover, .admin-hours-days summary:hover { background: #f3f5f7; }
+.admin-hours-roster a > span, .admin-hours-days summary > span { color: var(--admin-muted); font-size: .88rem; }
+.admin-hours-days summary { display: list-item; cursor: pointer; }
+.admin-hours-days summary > span { display: inline-block; margin-inline-start: .65rem; }
+.admin-hours-day-detail { padding-bottom: .65rem; }
+.admin-hours-day-detail p { margin: .4rem 0; }
+@media (max-width: 620px) {
+  .admin-hours-filters, .bp-hours-filters { grid-template-columns: 1fr; }
+  .admin-hours-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-hours-roster a { grid-template-columns: minmax(0, 1fr) auto; gap: .35rem; }
+  .admin-hours-roster a > span:first-of-type { grid-column: 1; grid-row: 2; }
+  .admin-hours-roster a > span:last-of-type { grid-column: 2; grid-row: 1 / span 2; }
 }
