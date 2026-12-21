@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { CitySuggestField } from "@/components/city-suggest-field";
 import options from "@/data/bon-pilotage-options.json";
 import {
@@ -64,6 +65,7 @@ function SuggestionChips({ items, onPick }: { items: string[]; onPick: (value: s
 }
 
 export function BonPilotageAppV2({ assignedPilot, teammates = [] }: { assignedPilot?: string; teammates?: string[] }) {
+  const router = useRouter();
   const choices = pilotChoices([...(assignedPilot ? [assignedPilot] : []), ...teammates, ...pilotOptions]);
   function newDraft() {
     const initial = createInitialDraft();
@@ -292,6 +294,7 @@ export function BonPilotageAppV2({ assignedPilot, teammates = [] }: { assignedPi
       setCurrentStep(0);
       setIsReviewConfirmed(false);
       setStatus({ type: "success", message: result.message || "Le bon a été enregistré." });
+      if (assignedPilot) router.refresh();
     } catch (error) {
       const message = error instanceof Error && !(error instanceof TypeError)
         ? error.message

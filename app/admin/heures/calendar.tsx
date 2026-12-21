@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { dayLabel, expenseFields, formatHours, formatMoney, type WorkDay } from "@/lib/timesheet";
+import { dayLabel, dayStatus, expenseFields, formatHours, formatMoney, type WorkDay } from "@/lib/timesheet";
 
-type Entry = Pick<WorkDay, "date" | "start" | "end" | "breakfast" | "lunch" | "dinner" | "rf"> & {
+type Entry = Pick<WorkDay, "date" | "start" | "end" | "restMinutes" | "breakfast" | "lunch" | "dinner" | "rf"> & {
   minutes: number;
   cents: number;
 };
@@ -67,12 +67,12 @@ export function MonthlyCalendar({ month, people, today, employee }: {
                 const entry = entries[date];
                 return <td key={date} className={style}>
                   {entry ? <button type="button" aria-haspopup="dialog"
-                    aria-label={`${name}, ${dayLabel(date)}, ${formatHours(entry.minutes)}, ${formatMoney(entry.cents)}`}
+                    aria-label={`${name}, ${dayLabel(date)}, ${entry.start && !entry.end ? "En cours" : formatHours(entry.minutes)}, ${formatMoney(entry.cents)}`}
                     onClick={() => {
                       setDetail({name, entry});
                       dialog.current?.showModal();
                     }}>
-                    {formatHours(entry.minutes)}
+                    {entry.start && !entry.end ? "En cours" : formatHours(entry.minutes)}
                     <small>{formatMoney(entry.cents)}</small>
                   </button> : <span aria-label="Aucune saisie">—</span>}
                 </td>;
@@ -86,8 +86,9 @@ export function MonthlyCalendar({ month, people, today, employee }: {
         <form method="dialog"><button className="admin-button" aria-label="Fermer">×</button></form>
         {detail && <>
           <h2 id="calendar-title">{detail.name}</h2>
-          <p>{dayLabel(detail.entry.date)} · {formatHours(detail.entry.minutes)}</p>
-          {detail.entry.start && <p>{detail.entry.start} – {detail.entry.end}</p>}
+          <p>{dayLabel(detail.entry.date)} · {dayStatus(detail.entry)}{detail.entry.end ? ` · ${formatHours(detail.entry.minutes)}` : ""}</p>
+          {detail.entry.start && <p>{detail.entry.start} – {detail.entry.end || "à compléter"}</p>}
+          <p>Temps de repos : {formatHours(detail.entry.restMinutes)}</p>
           <dl>
             {expenseFields.map(({key, label}) => <div key={key}><dt>{label}</dt><dd>{formatMoney(detail.entry[key])}</dd></div>)}
             <div><dt>Total des frais</dt><dd>{formatMoney(detail.entry.cents)}</dd></div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { dayLabel, expenseFields, expenses, formatHours, formatMoney, workMinutes, type WorkDay } from "@/lib/timesheet";
+import { dayLabel, dayStatus, hoursError, expenseFields, expenses, formatHours, formatMoney, workMinutes, type WorkDay } from "@/lib/timesheet";
 import { recordDay } from "./actions";
 
 export function DayEditor({ initial, filled }: { initial: WorkDay; filled: number[] }) {
@@ -14,7 +14,7 @@ export function DayEditor({ initial, filled }: { initial: WorkDay; filled: numbe
       <h2>{dayLabel(day.date)}</h2>
       <div className="employee-grid">
         <label>
-          Départ du domicile
+          Début de journée de travail
           <input
             type="time"
             name="start"
@@ -23,7 +23,7 @@ export function DayEditor({ initial, filled }: { initial: WorkDay; filled: numbe
           />
         </label>
         <label>
-          Fin de journée
+          Fin de journée de travail
           <input
             type="time"
             name="end"
@@ -31,7 +31,15 @@ export function DayEditor({ initial, filled }: { initial: WorkDay; filled: numbe
             onChange={(e) => setDay({ ...day, end: e.target.value })}
           />
         </label>
+        <label>
+          Temps de repos (minutes)
+          <input type="number" name="restMinutes" min={0} max={1439} step={1}
+            value={day.restMinutes || ""}
+            placeholder="0"
+            onChange={(e) => setDay({ ...day, restMinutes: e.target.value === "" ? 0 : Number(e.target.value) })} />
+        </label>
       </div>
+      <p role="status">{hoursError(day) ?? (day.start && !day.end ? "Journée en cours : vous pouvez enregistrer maintenant et compléter ce soir." : dayStatus(day))}</p>
       <h3>Transporteurs et convois</h3>
       {day.missions.map((mission, i) => (
         <details className="employee-mission" key={i}
@@ -126,12 +134,12 @@ export function DayEditor({ initial, filled }: { initial: WorkDay; filled: numbe
         ))}
       </div>
       <div className="employee-totals">
-        <strong>{formatHours(workMinutes(day))}</strong>
+        <strong>Temps travaillé : {day.start && day.end ? formatHours(workMinutes(day)) : "—"}</strong>
         <strong>{formatMoney(expenses(day))}</strong>
       </div>
       {message && <p role="status">{message}</p>}
-      <button disabled={pending} className="employee-primary">
-        {pending ? "Enregistrement…" : "Enregistrer la journée"}
+      <button disabled={pending || Boolean(hoursError(day))} className="employee-primary">
+        {pending ? "Enregistrement…" : day.start && !day.end ? "Enregistrer le début de journée" : "Enregistrer la journée"}
       </button>
     </form>
   );

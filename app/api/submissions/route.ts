@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { pilotChoices } from "@/lib/pilot-names";
 import { getEmployee } from "@/lib/employee-auth";
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { getMailConfiguration, getSendEmailSetting } from "@/lib/admin-settings";
 import { buildBonPilotagePdf, CURRENT_PDF_TEMPLATE, documentTimestamp } from "@/lib/bon-pilotage-pdf";
@@ -113,6 +114,10 @@ export async function POST(request: Request) {
       if (readError || !existing) throw readError ?? new Error("Submission unavailable");
       return confirmation(existing.bon_number, existing.status);
     }
+
+    // The hours views derive convoy details from saved bons.
+    revalidatePath("/salarie/heures");
+    revalidatePath("/admin/heures");
 
     const memory = persistSubmissionMemoryFromDraft(supabase, submission).catch(() => {
       console.error("Unable to update pilot memory");

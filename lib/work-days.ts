@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { enrichSavedDays } from "@/lib/employee-convoys";
 import { getSupabaseAdminClient } from "@/lib/supabase";
 import { addDays, daySchema, monday, todayParis, expenses, workMinutes } from "@/lib/timesheet";
 
@@ -54,7 +55,9 @@ export async function getTeamHours(month: string | null, employee?: string) {
     days.push(...data.map((row) => ({ employeeId: row.employee_id as string, day: daySchema.parse(row.details) })));
     if (data.length < pageSize) break;
   }
-  return { employees, days };
+  // A new bon appears in administration and Excel even before the employee saves again.
+  const enriched = await enrichSavedDays(days, employees);
+  return { employees, days: enriched };
 }
 
 export function teamTotals(days: Awaited<ReturnType<typeof getTeamHours>>["days"]) {
