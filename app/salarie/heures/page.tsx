@@ -69,7 +69,7 @@ export default async function Hours({
           >
             <span>{dayLabel(d.date).split(" ")[0].slice(0, 3)}</span>
             <strong>{d.date.slice(-2)}</strong>
-            <small>{formatHours(workMinutes(d))}</small>
+            <small>{d.start && !d.end ? "En cours" : formatHours(workMinutes(d))}</small>
           </Link>
         ))}
       </nav>
@@ -77,7 +77,7 @@ export default async function Hours({
       {prefill && prefill.overflow > 0 && (
         <p role="status">Trois convois sont déjà renseignés. Bons supplémentaires pour cette journée : {prefill.overflow}.</p>
       )}
-      <DayEditor key={date} initial={prefill?.initial ?? saved} filled={prefill?.filled ?? []} />
+      <DayEditor key={`${date}:${(prefill?.initial ?? saved).handledBons.join(",")}`} initial={prefill?.initial ?? saved} filled={prefill?.filled ?? []} />
     </main>
   );
 }

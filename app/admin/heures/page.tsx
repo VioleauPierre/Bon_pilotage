@@ -1,6 +1,6 @@
 import { MonthlyCalendar } from "./calendar";
 import { requireAdmin } from "@/lib/admin-auth";
-import { dayLabel, expenseFields, expenses, formatHours, formatMoney, todayParis, workMinutes } from "@/lib/timesheet";
+import { dayLabel, dayStatus, expenseFields, expenses, formatHours, formatMoney, todayParis, workMinutes } from "@/lib/timesheet";
 import { getTeamHours, hoursFilters } from "@/lib/work-days";
 import { changeEmployeeAccess } from "./actions";
 import { InviteForm } from "./invite-form";
@@ -17,8 +17,8 @@ export default async function TeamHours({
     id: person.user_id,
     name: person.pilot_name + (person.active ? "" : " · Inactif"),
     entries: Object.fromEntries(days.filter(row => row.employeeId === person.user_id).map(({ day }) => {
-      const { date, start, end, breakfast, lunch, dinner, rf } = day;
-      return [date, { date, start, end, breakfast, lunch, dinner, rf, minutes: workMinutes(day), cents: expenses(day) }];
+      const { date, start, end, restMinutes, breakfast, lunch, dinner, rf } = day;
+      return [date, { date, start, end, restMinutes, breakfast, lunch, dinner, rf, minutes: workMinutes(day), cents: expenses(day) }];
     })),
   }));
   const exportQuery = new URLSearchParams({ month });
@@ -77,10 +77,11 @@ export default async function TeamHours({
               <details key={day.date}>
                 <summary>
                   <strong>{dayLabel(day.date)}</strong>
-                  <span>{formatHours(workMinutes(day))} · {formatMoney(expenses(day))}</span>
+                  <span>{day.start && !day.end ? "En cours" : formatHours(workMinutes(day))} · {formatMoney(expenses(day))}</span>
                 </summary>
                 <div className="admin-hours-day-detail">
-                  <p>{day.start && day.end ? `${day.start} – ${day.end}` : "Horaires non renseignés"}</p>
+                  <p>{dayStatus(day)}{day.start ? ` · ${day.start} – ${day.end || "à compléter"}` : ""}</p>
+                  <p>Temps de repos : {formatHours(day.restMinutes)}</p>
                   {day.missions.filter(({ transporter, pickup, dropoff, pickupPlace, dropoffPlace }) =>
                     transporter || pickup || dropoff || pickupPlace || dropoffPlace)
                     .map(({ transporter, pickup, dropoff, pickupPlace, dropoffPlace }, index) =>

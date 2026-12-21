@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { adminAuthClient } from "@/lib/admin-auth";
 import { requireEmployee } from "@/lib/employee-auth";
 import { getSupabaseAdminClient } from "@/lib/supabase";
-import { daySchema, expenseFields } from "@/lib/timesheet";
+import { loadConvoys } from "@/lib/employee-convoys";
+import { daySchema, expenseFields, hoursError } from "@/lib/timesheet";
 
 export async function logout() {
   const client = await adminAuthClient();
@@ -24,6 +25,7 @@ export async function recordDay(_: string, form: FormData) {
     handledBons: form.getAll("handledBon"),
     start: read("start"),
     end: read("end"),
+    restMinutes: Number(read("restMinutes") || 0),
     missions: Array.from({ length: 3 }, (_, index) => ({
       transporter: read(`transporter${index}`),
       pickup: read(`pickup${index}`),
@@ -33,19 +35,23 @@ export async function recordDay(_: string, form: FormData) {
     })),
     ...selectedExpenses,
   });
-  if (!result.success || Boolean(result.data.start) !== Boolean(result.data.end)) {
-    return "Vérifiez les horaires. Renseignez le départ et la fin de journée.";
-  }
+  if (!result.success) return "Vérifiez les horaires et le temps de repos (minutes entières positives).";
+  const errorMessage = hoursError(result.data);
+  if (errorMessage) return errorMessage;
+
+  // Retrieve any new bons submitted since the form was opened.
+  const prefill = await loadConvoys(result.data, employee.user_id).catch(() => null);
+  const day = prefill?.initial ?? result.data;
 
   const { error } = await getSupabaseAdminClient().from("bon_pilotage_work_days").upsert({
     employee_id: employee.user_id,
     work_date: result.data.date,
-    details: result.data,
+    details: day,
     updated_at: new Date().toISOString(),
   }, { onConflict: "employee_id,work_date" });
 
   if (error) return "La journée n’a pas été enregistrée. Réessayez dans quelques instants.";
   revalidatePath("/salarie/heures");
   revalidatePath("/admin/heures");
-  return "Journée enregistrée.";
+  return day.start && !day.end ? "Début de journée enregistré. Vous pourrez compléter la fiche ce soir." : "Journée enregistrée.";
 }

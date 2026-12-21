@@ -16,6 +16,7 @@ export const daySchema = z.object({
   date: z.iso.date(),
   start: time,
   end: time,
+  restMinutes: z.number().int().min(0).max(1439).default(0),
   missions: z.array(mission).length(3),
   handledBons: z.array(z.uuid()).default([]),
   breakfast: amount,
@@ -30,6 +31,7 @@ export function emptyDay(date: string): WorkDay {
     handledBons: [],
     start: "",
     end: "",
+    restMinutes: 0,
     missions: Array.from({ length: 3 }, () => ({
       transporter: "",
       pickup: "",
@@ -47,10 +49,23 @@ function minutes(time: string) {
   const [h, m] = time.split(":").map(Number);
   return h * 60 + m;
 }
-export function workMinutes(day: WorkDay) {
+export function daySpanMinutes(day: Pick<WorkDay, "start" | "end">) {
   return day.start && day.end
     ? (minutes(day.end) - minutes(day.start) + 1440) % 1440
     : 0;
+}
+export function workMinutes(day: WorkDay) {
+  return Math.max(0, daySpanMinutes(day) - day.restMinutes);
+}
+export function dayStatus(day: Pick<WorkDay, "start" | "end">) {
+  return day.start && day.end ? "Terminée" : day.start ? "En cours" : "Horaires non renseignés";
+}
+export function hoursError(day: WorkDay) {
+  if (day.end && !day.start) return "Renseignez le début de la journée avant sa fin.";
+  if (day.start && day.end && day.restMinutes > daySpanMinutes(day)) {
+    return "Le temps de repos ne peut pas dépasser la durée de la journée.";
+  }
+  return null;
 }
 export function expenses(day: WorkDay) {
   return day.breakfast + day.lunch + day.dinner + day.rf;

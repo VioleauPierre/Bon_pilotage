@@ -1,6 +1,6 @@
 import { getAdminSession, privateError, privateHeaders } from "@/lib/admin-auth";
 import { createHoursWorkbook } from "@/lib/hours-xlsx";
-import { expenseFields, expenses, formatHours, workMinutes } from "@/lib/timesheet";
+import { dayStatus, expenseFields, expenses, formatHours, workMinutes } from "@/lib/timesheet";
 import { getTeamHours, hoursFilters, teamTotals } from "@/lib/work-days";
 
 export const runtime = "nodejs";
@@ -27,8 +27,10 @@ export async function GET(request: Request) {
       day.date,
       day.start,
       day.end,
-      formatHours(workMinutes(day)),
-      workMinutes(day),
+      day.restMinutes,
+      dayStatus(day),
+      day.start && day.end ? formatHours(workMinutes(day)) : "",
+      day.start && day.end ? workMinutes(day) : "",
       ...day.missions.flatMap(({ transporter, pickup, pickupPlace, dropoff, dropoffPlace }) =>
         [transporter, pickup, pickupPlace, dropoff, dropoffPlace]),
       ...expenseFields.map(({ key }) => day[key] / 100),
@@ -36,9 +38,9 @@ export async function GET(request: Request) {
     ]);
 
     const workbook = createHoursWorkbook([
-      { name: "Synthèse", rows: [["Salarié", "Durée", "Minutes", "Total frais (€)"], ...summary] },
+      { name: "Synthèse", rows: [["Salarié", "Temps travaillé", "Minutes travaillées", "Total frais (€)"], ...summary] },
       { name: "Journées", rows: [[
-        "Salarié", "Date", "Départ domicile", "Fin de journée", "Durée", "Minutes",
+        "Salarié", "Date", "Début de journée de travail", "Fin de journée de travail", "Temps de repos (min)", "Statut", "Temps travaillé", "Minutes travaillées",
         ...[1, 2, 3].flatMap((n) => [
           `Transporteur ${n}`, `Heure de prise en charge ${n}`, `Lieu de prise en charge ${n}`,
           `Heure de dépose ${n}`, `Lieu de dépose ${n}`,
