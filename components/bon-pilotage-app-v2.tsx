@@ -24,7 +24,6 @@ import {
   filterFilledItineraryRows,
 } from "@/lib/format";
 import type { ItineraryDraftRow, SubmissionDraft, SubmissionMemory } from "@/lib/types";
-import Link from "next/link";
 import { type FormEvent, type MouseEvent, useEffect, useRef, useState } from "react";
 
 type Status =
@@ -65,7 +64,7 @@ function SuggestionChips({ items, onPick }: { items: string[]; onPick: (value: s
 }
 
 export function BonPilotageAppV2({ assignedPilot, teammates = [] }: { assignedPilot?: string; teammates?: string[] }) {
-  const choices = assignedPilot ? pilotChoices([assignedPilot, ...teammates, ...pilotOptions]) : pilotOptions;
+  const choices = pilotChoices([...(assignedPilot ? [assignedPilot] : []), ...teammates, ...pilotOptions]);
   function newDraft() {
     const initial = createInitialDraft();
     return assignedPilot ? { ...initial, pilotName: assignedPilot, pilotNames: [assignedPilot] } : initial;
@@ -447,7 +446,6 @@ export function BonPilotageAppV2({ assignedPilot, teammates = [] }: { assignedPi
           <div className="app-brand-row">
             <span className="app-kicker">Bon de pilotage</span>
             <div className="app-header-actions">
-              <Link className="top-reset-button" href="/admin" prefetch={false}>Administration</Link>
               <button className="top-reset-button" type="button" onClick={resetForm} disabled={isSubmitting}>Réinitialiser</button>
             </div>
           </div>

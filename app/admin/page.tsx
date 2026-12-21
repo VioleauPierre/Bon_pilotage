@@ -7,7 +7,7 @@ import { formatDateLabel } from "@/lib/format";
 import { getSupabaseAdminClient } from "@/lib/supabase";
 import { changeMailSetting, revokeOtherSessions, signOut } from "./actions";
 import { DashboardFilters } from "./filters";
-import { LoginForm } from "./login-form";
+import { redirect } from "next/navigation";
 import { ZipSelection } from "./selection";
 import { SubmissionAction } from "./submission-actions";
 
@@ -31,7 +31,9 @@ export default async function AdminPage({ searchParams: raw }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = searchParams(await raw);
-  if (!(await getAdminSession())) return <LoginForm passwordSet={params.get("notice") === "password-set"} />;
+  if (!(await getAdminSession())) {
+    redirect(params.get("notice") === "password-set" ? "/connexion?notice=password-set" : "/connexion");
+  }
   const filters = parseAdminFilters(params);
   const encoded = filterParams(filters).toString();
   const exportParams = filterParams(filters, 1);

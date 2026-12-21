@@ -2,20 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { dayLabel, expenseFields, expenses, formatHours, formatMoney, workMinutes, type WorkDay } from "@/lib/timesheet";
-import { login, recordDay } from "./actions";
-
-export function Login() {
-  const [message, action, pending] = useActionState(login, "");
-  return (
-    <form action={action} className="employee-card employee-form employee-login">
-      <h1>Connexion salarié</h1>
-      <label>E-mail <input name="email" type="email" autoComplete="username" required /></label>
-      <label>Mot de passe <input name="password" type="password" autoComplete="current-password" required /></label>
-      {message && <p role="alert">{message}</p>}
-      <button className="employee-primary" disabled={pending}>Se connecter</button>
-    </form>
-  );
-}
+import { recordDay } from "./actions";
 
 export function DayEditor({ initial, filled }: { initial: WorkDay; filled: number[] }) {
   const [day, setDay] = useState(initial);

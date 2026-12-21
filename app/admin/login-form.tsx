@@ -7,8 +7,7 @@ export function LoginForm({ passwordSet = false }: { passwordSet?: boolean }) {
   const [error, action, pending] = useActionState(signIn, "");
   return (
     <section className="admin-panel admin-login" aria-labelledby="login-title">
-      <h1 id="login-title">Administration</h1>
-      <p className="admin-muted">Connectez-vous pour accéder aux bons de pilotage.</p>
+      <h1 id="login-title">Connexion</h1>
       {passwordSet && <p role="status" className="admin-banner">Mot de passe enregistré. Vous pouvez vous connecter.</p>}
       <form action={action} className="admin-login-form">
         <label>Adresse e-mail
