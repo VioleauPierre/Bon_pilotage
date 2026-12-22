@@ -224,7 +224,7 @@
   max-width: 46rem;
 }
 .bp-hours-filters > :is(p, label:last-child) { grid-column: 1 / -1; }
-.admin-hours-exports { margin-top: .9rem; }
+.admin-hours-exports { justify-content: flex-end; }
 .admin-hours-section-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; }
 .admin-hours-roster { list-style: none; padding: 0; margin: .35rem 0 0; }
 .admin-hours-roster li + li, .admin-hours-days details + details { border-top: 1px solid var(--admin-line); }
@@ -280,3 +280,67 @@
 .calendar dialog dl div { display: flex; justify-content: space-between; border-top: 1px solid var(--admin-line); padding: .7rem 0; }
 .calendar dialog dl div:last-child { font-weight: 800; }
 .calendar dialog dd { margin: 0; }
+
+.calendar-scroll { position: relative; }
+.admin-shell { background: #f3f5f8; }
+.admin-panel { border-radius: 16px; box-shadow: var(--shadow-soft); }
+.admin-header .admin-button { color: white; background: transparent; border-color: #677381; }
+.admin-button { border-radius: 9px; }
+.admin-main .admin-section-navigation {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: .3rem;
+  gap: .3rem;
+  max-width: 480px;
+  background: #e1e6ed;
+  border: none;
+  border-radius: 12px;
+  margin-bottom: 1.35rem;
+}
+.admin-main .admin-section-navigation a {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  min-height: 44px;
+  border: 0;
+  border-radius: 9px;
+  padding: .55rem;
+  font-size: .92rem;
+}
+.admin-main .admin-section-navigation [aria-current="page"] { background: #19222c; color: white; }
+.admin-hours { min-width: 0; }
+.admin-hours-exports a { font-size: .83rem; }
+.admin-login .login-password { position: relative; margin-top: .3rem; }
+.admin-login .login-password input { padding-right: 6rem; }
+.login-password button {
+  position: absolute;
+  inset: 1px 1px 1px auto;
+  background: transparent;
+  color: #26405b;
+  font-size: .87rem;
+  padding-inline: .8rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+@media (max-width: 620px) {
+  .admin-hours-metrics > div:last-child { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
+  .admin-hours-exports a { flex: 1; }
+  .admin-shell .calendar-head { flex-wrap: wrap; }
+  .admin-hours-filters, .bp-hours-filters { grid-template-columns: minmax(0,1fr); }
+}
+
+.invitation-result {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: .6rem;
+}
+.invitation-result p { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 620px) {
+  .admin-hours .admin-hours-filters { grid-template-columns: minmax(0,1fr) auto; }
+  .admin-hours-filters label:first-child { grid-column: 1 / -1; }
+  .admin-hours .calendar-head { flex-wrap: nowrap; gap: .5rem; }
+  .admin-hours .calendar-head p { font-size: .79rem; }
+  .admin-hours .calendar-head h2 { font-size: 1rem; }
+}

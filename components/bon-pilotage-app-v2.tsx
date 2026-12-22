@@ -36,7 +36,8 @@ type Status =
 
 type TextField = Extract<Exclude<keyof SubmissionDraft, "itinerary" | "pilotNames">, string>;
 
-import { pilotChoices } from "@/lib/pilot-names";
+import { useUnsavedChanges } from "@/components/use-unsaved-changes";
+import { pilotKey, pilotChoices } from "@/lib/pilot-names";
 
 const pilotOptions = options.pilotes.map((pilot) => pilot.prenom);
 
@@ -84,18 +85,24 @@ export function BonPilotageAppV2({ assignedPilot, employeeId, teammates = [] }: 
   const [activeDraftId, setActiveDraftId] = useState<string>();
   const [savingDraft, setSavingDraft] = useState(false);
   const [showDrafts, setShowDrafts] = useState(false);
-  const baseline = useRef(draftSnapshot(draft, currentStep));
-  const dirty = draftSnapshot(draft, currentStep) !== baseline.current;
+  const [baseline, setBaseline] = useState(() => draftSnapshot(draft, currentStep));
+  const dirty = draftSnapshot(draft, currentStep) !== baseline;
 
+  useUnsavedChanges(dirty, "Les modifications du bon ne sont pas sauvegardées. Quitter cette page ?");
+  const [pilotSearch, setPilotSearch] = useState("");
+  const search = pilotKey(pilotSearch);
+  const visiblePilots = choices.filter(name =>
+    draft.pilotNames.includes(name) || pilotKey(name).includes(search)
+  );
+  const previousStep = useRef(currentStep);
+  const feedback = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!dirty) return;
-    function warn(event: BeforeUnloadEvent) {
-      event.preventDefault();
-      event.returnValue = "";
+    if (previousStep.current !== currentStep) {
+      previousStep.current = currentStep;
+      window.scrollTo({ top: 0 });
     }
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+    if (status.type !== "idle") feedback.current?.scrollIntoView({ block: "nearest" });
+  }, [currentStep, status]);
 
   const step = flowSteps[currentStep];
   const previewData = buildPreviewData(draft);
@@ -138,8 +145,9 @@ export function BonPilotageAppV2({ assignedPilot, employeeId, teammates = [] }: 
   function resetForm(force = false) {
     if (!force && dirty && !window.confirm("Les modifications non sauvegardées seront perdues. Commencer un nouveau bon ?")) return;
     const initial = newDraft();
-    baseline.current = draftSnapshot(initial, 0);
+    setBaseline(draftSnapshot(initial, 0));
     setActiveDraftId(undefined);
+    setPilotSearch("");
     setDraft(initial);
     setCurrentStep(0);
     setIsReviewConfirmed(false);
@@ -163,7 +171,7 @@ export function BonPilotageAppV2({ assignedPilot, employeeId, teammates = [] }: 
         setStatus({ type: "error", message: "Sauvegarde impossible. Ne fermez pas cette page avant de réessayer." });
         return;
       }
-      baseline.current = draftSnapshot(draft, currentStep);
+      setBaseline(draftSnapshot(draft, currentStep));
       setActiveDraftId(id);
       setStatus({ type: "success", message: result.synced ? "Brouillon sauvegardé sur votre compte. Aucun bon transmis." : "Brouillon sauvegardé sur cet appareil. Aucun bon transmis." });
     } finally { setSavingDraft(false); }
@@ -174,7 +182,8 @@ export function BonPilotageAppV2({ assignedPilot, employeeId, teammates = [] }: 
     const restored = assignedPilot
       ? { ...record.draft, pilotNames: pilotChoices([assignedPilot, ...record.draft.pilotNames]), pilotName: pilotChoices([assignedPilot, ...record.draft.pilotNames]).join(", ") }
       : record.draft;
-    baseline.current = draftSnapshot(restored, record.step);
+    setBaseline(draftSnapshot(restored, record.step));
+    setPilotSearch("");
     setDraft(restored);
     setCurrentStep(record.step);
     setActiveDraftId(record.id);
@@ -438,13 +447,19 @@ export function BonPilotageAppV2({ assignedPilot, employeeId, teammates = [] }: 
             <p className="question-description">{assignedPilot
               ? "Votre nom est déjà sélectionné. Ajoutez les pilotes qui vous accompagnent."
               : step.description}</p>
+            <input className="question-input" type="search" aria-label="Rechercher un pilote"
+              placeholder="Rechercher un pilote" value={pilotSearch}
+              onChange={event => setPilotSearch(event.target.value)}
+              onKeyDown={event => { if (event.key === "Enter") event.preventDefault(); }} />
+            {search && !choices.some(name => pilotKey(name).includes(search)) &&
+              <p role="status" className="question-helper">Aucun pilote trouvé.</p>}
             <div className="pilot-grid">
-              {choices.map((pilotName) => {
+              {visiblePilots.map((pilotName) => {
                 const selected = draft.pilotNames.includes(pilotName);
                 return (
-                  <button key={pilotName} className={`pilot-card${selected ? " pilot-card-active" : ""}`} type="button" disabled={pilotName === assignedPilot} onClick={() => togglePilot(pilotName)}>
+                  <button key={pilotName} className={`pilot-card${selected ? " pilot-card-active" : ""}`} type="button" aria-pressed={selected} disabled={pilotName === assignedPilot} onClick={() => togglePilot(pilotName)}>
                     <span className="pilot-name">{pilotName}</span>
-                    <span className="pilot-meta">{selected ? "Sélectionné" : "Disponible"}</span>
+
                   </button>
                 );
               })}
@@ -537,7 +552,7 @@ export function BonPilotageAppV2({ assignedPilot, employeeId, teammates = [] }: 
       <section className="app-frame">
         <header className="app-topbar">
           <div className="app-brand-row">
-            <span className="app-kicker">Bon de pilotage</span>
+            <h1 className="app-kicker">Bon de pilotage</h1>
             <div className="app-header-actions">
               <button className="top-reset-button" type="button" onClick={() => resetForm()} disabled={isSubmitting || savingDraft}>Nouveau bon</button>
             </div>
@@ -552,7 +567,7 @@ export function BonPilotageAppV2({ assignedPilot, employeeId, teammates = [] }: 
             <button type="button" className="ghost-button" onClick={() => setShowDrafts(value => !value)} aria-expanded={showDrafts} disabled={!drafts.ready || savingDraft || isSubmitting}>
               Mes brouillons ({drafts.records.length})
             </button>
-            <span className="draft-current">{activeDraftId ? "Brouillon en cours" : "Nouveau bon"}{dirty ? " · Non sauvegardé" : ""}</span>
+            <span className="draft-current">{dirty ? "Non sauvegardé" : activeDraftId ? "Enregistré" : ""}</span>
           </div>
           {showDrafts && <div className="draft-list">
             {!drafts.records.length && <p>Aucun brouillon enregistré.</p>}
@@ -569,17 +584,17 @@ export function BonPilotageAppV2({ assignedPilot, employeeId, teammates = [] }: 
             </div>)}
           </div>}
         </section>
-        {status.type === "success" ? <div className="status status-success">{status.message}</div> : null}
-        {status.type === "error" ? <div className="status status-error">{status.message}</div> : null}
+        {status.type === "success" ? <div ref={feedback} role="status" className="status status-success">{status.message}</div> : null}
+        {status.type === "error" ? <div ref={feedback} role="alert" className="status status-error">{status.message}</div> : null}
         <form className="question-flow" onSubmit={handleSubmit}>
           <div className="question-stage" key={step.id}>{renderStep()}</div>
           <div className="visually-hidden" aria-hidden="true"><label htmlFor="website">Ne pas remplir</label><input id="website" tabIndex={-1} autoComplete="off" value={draft.website} onChange={(event) => updateTextField("website", event.target.value)} /></div>
           <footer className="app-footer">
             <div className="footer-actions footer-actions-vertical draft-footer">
               {primaryFooterAction}
-              <button className="ghost-button draft-save" type="button" onClick={saveDraft} disabled={savingDraft || isSubmitting || !drafts.ready}>{savingDraft ? "Sauvegarde…" : "Sauvegarder le brouillon"}</button>
-              {!isLastStep && <button className="ghost-button draft-skip" type="button" disabled={savingDraft || isSubmitting} onClick={() => { clearStatus(); setCurrentStep(index => Math.min(index + 1, flowSteps.length - 1)); }}>Compléter cette étape plus tard</button>}
-              <button className="ghost-button draft-back" type="button" onClick={() => { clearStatus(); setIsReviewConfirmed(false); setCurrentStep((index) => Math.max(index - 1, 0)); }} disabled={isFirstStep || isSubmitting || savingDraft}>Précédent</button>
+              <button className="ghost-button draft-save" type="button" onClick={saveDraft} disabled={savingDraft || isSubmitting || !drafts.ready}>{savingDraft ? "Sauvegarde…" : "Enregistrer le brouillon"}</button>
+              {!isLastStep && <button className="ghost-button draft-skip" type="button" disabled={savingDraft || isSubmitting} onClick={() => { clearStatus(); setCurrentStep(index => Math.min(index + 1, flowSteps.length - 1)); }}>Compléter plus tard</button>}
+              {!isFirstStep && <button className="ghost-button draft-back" type="button" onClick={() => { clearStatus(); setIsReviewConfirmed(false); setCurrentStep((index) => Math.max(index - 1, 0)); }} disabled={isFirstStep || isSubmitting || savingDraft}>Précédent</button>}
             </div>
           </footer>
         </form>

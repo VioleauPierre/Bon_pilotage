@@ -14,7 +14,7 @@ export async function logout() {
   redirect("/connexion");
 }
 
-export async function recordDay(_: string, form: FormData) {
+export async function recordDay(form: FormData) {
   const employee = await requireEmployee();
   const read = (key: string) => String(form.get(key) ?? "");
   const selectedExpenses = Object.fromEntries(
@@ -35,9 +35,9 @@ export async function recordDay(_: string, form: FormData) {
     })),
     ...selectedExpenses,
   });
-  if (!result.success) return "Vérifiez les horaires et le temps de repos (minutes entières positives).";
+  if (!result.success) return { ok: false, message: "Vérifiez les horaires et le temps de repos (minutes entières positives)." };
   const errorMessage = hoursError(result.data);
-  if (errorMessage) return errorMessage;
+  if (errorMessage) return { ok: false, message: errorMessage };
 
   // Retrieve any new bons submitted since the form was opened.
   const prefill = await loadConvoys(result.data, employee.user_id).catch(() => null);
@@ -50,8 +50,8 @@ export async function recordDay(_: string, form: FormData) {
     updated_at: new Date().toISOString(),
   }, { onConflict: "employee_id,work_date" });
 
-  if (error) return "La journée n’a pas été enregistrée. Réessayez dans quelques instants.";
+  if (error) return { ok: false, message: "La journée n’a pas été enregistrée. Réessayez dans quelques instants." };
   revalidatePath("/salarie/heures");
   revalidatePath("/admin/heures");
-  return day.start && !day.end ? "Début de journée enregistré. Vous pourrez compléter la fiche ce soir." : "Journée enregistrée.";
+  return { ok: true, message: day.start && !day.end ? "Début de journée enregistré. Vous pourrez compléter la fiche ce soir." : "Journée enregistrée." };
 }
