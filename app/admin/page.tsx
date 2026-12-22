@@ -19,6 +19,7 @@ const formatTransmission = new Intl.DateTimeFormat("fr-FR", {
 });
 
 const notices: Record<string, string> = {
+  "password-set": "Votre mot de passe a été enregistré. Vous êtes connecté.",
   update: "La modification n’a pas pu être enregistrée.",
   "mail-config": "Renseignez les paramètres Gmail sur Vercel avant d’activer l’envoi.",
   "mail-saved": "Paramètre d’envoi enregistré.",
