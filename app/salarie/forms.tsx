@@ -2,11 +2,19 @@
 
 import { useActionState, useState } from "react";
 import { dayLabel, dayStatus, hoursError, expenseFields, expenses, formatHours, formatMoney, workMinutes, type WorkDay } from "@/lib/timesheet";
+import { useUnsavedChanges } from "@/components/use-unsaved-changes";
 import { recordDay } from "./actions";
 
 export function DayEditor({ initial, filled }: { initial: WorkDay; filled: number[] }) {
   const [day, setDay] = useState(initial);
-  const [message, action, pending] = useActionState(recordDay, "");
+  const [saved, setSaved] = useState(initial);
+  const dirty = JSON.stringify(day) !== JSON.stringify(saved);
+  useUnsavedChanges(dirty, "Cette journée contient des modifications non enregistrées. Quitter la saisie ?");
+  const [feedback, action, pending] = useActionState(async (_: unknown, form: FormData) => {
+    const result = await recordDay(form);
+    if (result.ok) setSaved(day);
+    return result;
+  }, null);
   return (
     <form action={action} className="employee-card employee-form">
       <input type="hidden" name="date" value={day.date} />
@@ -14,7 +22,7 @@ export function DayEditor({ initial, filled }: { initial: WorkDay; filled: numbe
       <h2>{dayLabel(day.date)}</h2>
       <div className="employee-grid">
         <label>
-          Début de journée de travail
+          Début du travail
           <input
             type="time"
             name="start"
@@ -23,7 +31,7 @@ export function DayEditor({ initial, filled }: { initial: WorkDay; filled: numbe
           />
         </label>
         <label>
-          Fin de journée de travail
+          Fin du travail
           <input
             type="time"
             name="end"
@@ -117,7 +125,7 @@ export function DayEditor({ initial, filled }: { initial: WorkDay; filled: numbe
         </details>
       ))}
       <h3>Frais de la journée</h3>
-      <div className="employee-grid">
+      <div className="employee-grid expense-options">
         {expenseFields.map(({ key, label, rate }) => (
           <label key={key}>
             {label}
@@ -137,7 +145,9 @@ export function DayEditor({ initial, filled }: { initial: WorkDay; filled: numbe
         <strong>Temps travaillé : {day.start && day.end ? formatHours(workMinutes(day)) : "—"}</strong>
         <strong>{formatMoney(expenses(day))}</strong>
       </div>
-      {message && <p role="status">{message}</p>}
+      {feedback && <p role={feedback.ok ? "status" : "alert"}>
+        {feedback.ok && dirty ? "Modifications à enregistrer" : feedback.message}
+      </p>}
       <button disabled={pending || Boolean(hoursError(day))} className="employee-primary">
         {pending ? "Enregistrement…" : day.start && !day.end ? "Enregistrer le début de journée" : "Enregistrer la journée"}
       </button>

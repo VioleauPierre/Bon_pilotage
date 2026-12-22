@@ -15,7 +15,7 @@
   --success: #188038;
   --danger: #d71920;
   --shadow: 0 8px 22px rgba(32, 33, 36, 0.16);
-  --shadow-soft: 0 2px 8px rgba(32, 33, 36, 0.12);
+  --shadow-soft: 0 3px 12px rgba(25, 34, 44, 0.045);
   --font-body: "Roboto", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   --font-display: "Roboto Condensed", "Segoe UI", sans-serif;
 }
@@ -33,9 +33,7 @@ body {
   min-height: 100vh;
   color: var(--ink);
   font-family: var(--font-body);
-  background:
-    linear-gradient(135deg, rgba(255, 204, 0, 0.18) 0 16%, transparent 16% 100%),
-    linear-gradient(180deg, #f7f8fa 0%, var(--bg) 100%);
+  background: #f3f5f8;
 }
 
 button,

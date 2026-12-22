@@ -34,7 +34,7 @@ export default async function TeamHours({
           <a className="admin-button admin-primary" href="#inviter">Inviter un salarié</a>}
       </div>
 
-      <section className="admin-panel admin-list" aria-label="Période et exports">
+      <section className="admin-panel admin-list" aria-label="Filtres du calendrier">
         <form key={exportQuery.toString()} className="admin-hours-filters">
           <label>Mois <input type="month" name="month" defaultValue={month} required /></label>
           <label>Salarié <select name="employee" defaultValue={employee ?? ""}>
@@ -45,10 +45,6 @@ export default async function TeamHours({
           </select></label>
           <button className="admin-button">Afficher</button>
         </form>
-        <div className="admin-inline-actions admin-hours-exports">
-          <a className="admin-button" href={`/api/admin/heures?${exportQuery}`}>Exporter le mois (.xlsx)</a>
-          <a className="admin-button" href={`/api/admin/heures?${allMonthsQuery}`}>Exporter l’historique (.xlsx)</a>
-        </div>
       </section>
 
       <dl className="admin-metrics admin-hours-metrics">
@@ -58,6 +54,11 @@ export default async function TeamHours({
       </dl>
 
       <MonthlyCalendar month={month} today={todayParis()} people={people} employee={employee} />
+
+        <div className="admin-inline-actions admin-hours-exports">
+          <a className="admin-button" href={`/api/admin/heures?${exportQuery}`}>Excel du mois</a>
+          <a className="admin-button" href={`/api/admin/heures?${allMonthsQuery}`}>Excel de l’historique</a>
+        </div>
 
       {selected && <section className="admin-panel admin-list">
         <div className="admin-hours-section-heading">

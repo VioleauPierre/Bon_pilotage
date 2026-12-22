@@ -257,3 +257,60 @@
   border-top: 1px solid #e8ebee;
   border-radius: 0;
 }
+
+.employee-header-inner, .employee-tabs, .employee-main { width: min(100% - 28px, 720px); }
+.employee-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  color: #fff;
+  letter-spacing: .03em;
+  font-size: .9rem;
+}
+.employee-brand span {
+  display: grid;
+  place-items: center;
+  background: var(--yellow);
+  color: #19222c;
+  border-radius: 7px;
+  width: 34px;
+  height: 34px;
+  font-weight: 900;
+}
+.employee-name { font-size: .87rem; color: #dae3ec; }
+.employee-main { padding-top: 18px; gap: 12px; grid-template-columns: minmax(0,1fr); }
+.week-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.week-heading h1 { font-size: 1.45rem; }
+.week-heading a { font-size: .87rem; color: #26405b; padding-block: 12px; }
+.employee-week { font-size: .94rem; }
+.employee-card.week-summary {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 14px;
+}
+.week-summary h2 { font-size: .94rem; margin: 0; }
+.week-summary .employee-totals { margin: 0; gap: 10px; font-size: 1rem; justify-content: end; }
+.week-summary p { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 8px; color: #52606e; font-size: .87rem; }
+.week-summary p::first-letter, .employee-form h2::first-letter { text-transform: uppercase; }
+.employee-days a { font-variant-numeric: tabular-nums; }
+.employee-days small { font-size: .64rem; }
+.employee-form h2 { margin: 0; }
+.employee-form .employee-grid label { align-content: end; }
+.employee-form .expense-options label {
+  border: 1px solid var(--line);
+  padding: 12px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.expense-options label:has(input:checked) { background: #fff7d6; border-color: #e3b000; }
+.employee-form .employee-expense input { margin: 0; accent-color: #19222c; }
+.employee-form [role="alert"] { color: var(--red-deep); }
+.employee-form [role="status"] { color: #435568; font-size: .9rem; }
+.employee-primary:disabled { opacity: .6; }
+@media (max-width: 370px) {
+  .employee-brand { font-size: .74rem; }
+  .employee-days { gap: 2px; }
+  .employee-days small { font-size: .56rem; }
+}

@@ -10,7 +10,7 @@ export function EmployeeNavigation({
     <header className="employee-header">
       <div className="employee-header-inner">
         <div className="employee-identity">
-          <span className="employee-brand">ELITE GUIDAGE</span>
+          <span className="employee-brand"><span aria-hidden="true">EG</span> ELITE GUIDAGE</span>
           {name && <span className="employee-name">{name}</span>}
         </div>
         {admin ? (

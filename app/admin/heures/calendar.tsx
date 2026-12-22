@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { dayLabel, dayStatus, expenseFields, formatHours, formatMoney, type WorkDay } from "@/lib/timesheet";
 
 type Entry = Pick<WorkDay, "date" | "start" | "end" | "restMinutes" | "breakfast" | "lunch" | "dinner" | "rf"> & {
@@ -16,6 +16,16 @@ export function MonthlyCalendar({ month, people, today, employee }: {
   today: string;
   employee?: string;
 }) {
+  const viewport = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const container = viewport.current;
+    if (!container) return;
+    const target = container.querySelector<HTMLElement>("thead .is-today");
+    const frozen = container.querySelector("th")?.clientWidth ?? 0;
+    container.scrollLeft = target
+      ? target.offsetLeft - (container.clientWidth + frozen - target.clientWidth) / 2
+      : 0;
+  }, [month, today, employee]);
   const dialog = useRef<HTMLDialogElement>(null);
   const [detail, setDetail] = useState<{ name: string; entry: Entry }>();
   const first = new Date(month + "-01T12:00:00Z");
@@ -43,11 +53,11 @@ export function MonthlyCalendar({ month, people, today, employee }: {
           <p>Choisissez une journée renseignée pour voir les frais.</p>
         </div>
         <div className="admin-inline-actions">
-          <Link className="admin-button" aria-label="Mois précédent" href={monthLink(-1)}>‹</Link>
-          <Link className="admin-button" aria-label="Mois suivant" href={monthLink(1)}>›</Link>
+          <Link className="admin-button" aria-label="Mois précédent" scroll={false} href={monthLink(-1)}>‹</Link>
+          <Link className="admin-button" aria-label="Mois suivant" scroll={false} href={monthLink(1)}>›</Link>
         </div>
       </div>
-      <div className="calendar-scroll" tabIndex={0} role="region" aria-label="Calendrier mensuel défilant">
+      <div ref={viewport} className="calendar-scroll" tabIndex={0} role="region" aria-label="Calendrier mensuel défilant">
         <table>
           <thead><tr>
             <th scope="col">Salarié <small>Total du mois</small></th>

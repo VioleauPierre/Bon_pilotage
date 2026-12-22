@@ -23,6 +23,7 @@ export default async function Hours({
   const employee = await requireEmployee();
   const raw = (await searchParams).date;
   const date = daySchema.shape.date.safeParse(raw).data ?? todayParis();
+  const range = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   const week = monday(date),
     all = await getEmployeeDays(employee.user_id, date);
   const days = Array.from({ length: 7 }, (_, i) => {
@@ -34,16 +35,19 @@ export default async function Hours({
   const month = all.filter((d) => d.date.slice(0, 7) === date.slice(0, 7));
   return (
     <main className="employee-main">
-      <h1>Feuille d’heures et frais</h1>
+      <div className="week-heading">
+        <h1>Heures et frais</h1>
+        {date !== todayParis() && <Link href="/salarie/heures">Aujourd’hui</Link>}
+      </div>
       <div className="employee-week">
         <Link href={`?date=${addDays(date, -7)}`} aria-label="Semaine précédente">←</Link>
         <strong>
-          {dayLabel(week)} – {dayLabel(addDays(week, 6))}
+          {range.formatRange(new Date(week), new Date(addDays(week, 6)))}
         </strong>
         <Link href={`?date=${addDays(date, 7)}`} aria-label="Semaine suivante">→</Link>
       </div>
-      <div className="employee-card">
-        <h2>Total semaine</h2>
+      <div className="employee-card week-summary">
+        <h2>Semaine</h2>
         <div className="employee-totals">
           <strong>
             {formatHours(days.reduce((n, d) => n + workMinutes(d), 0))}
@@ -53,7 +57,7 @@ export default async function Hours({
           </strong>
         </div>
         <p>
-          Total du mois ·{" "}
+          {new Date(date).toLocaleDateString("fr-FR", {month:"long", timeZone:"UTC"})} ·{" "}
           {formatHours(month.reduce((n, d) => n + workMinutes(d), 0))} ·{" "}
           {formatMoney(month.reduce((n, d) => n + expenses(d), 0))}
         </p>
