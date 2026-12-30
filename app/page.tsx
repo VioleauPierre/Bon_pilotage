@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import { BonPilotageApp } from "@/components/bon-pilotage-app";
 import { activePilotNames } from "@/lib/employee-convoys";
 import { getAdminSession } from "@/lib/admin-auth";
@@ -14,7 +13,6 @@ export default async function HomePage() {
     console.error("Employee profile unavailable");
     return null;
   }) : null;
-  if (!admin && !employee) redirect("/connexion");
   const teammates = (employee || admin) && process.env.PILOTAGE_EMPLOYEE_LOGIN === "1" ? await activePilotNames().catch(() => []) : [];
   return (
     <>

@@ -1,6 +1,6 @@
 # Bon Pilotage · ELITE GUIDAGE
 
-Le formulaire des utilisateurs connectés enregistre les bons et mémorise les suggestions utilisées par les pilotes. L’espace `/admin` permet aux administrateurs autorisés de retrouver les bons enregistrés, de suivre leur consultation et de récupérer les documents.
+Le formulaire, accessible sans compte, enregistre les bons et mémorise les suggestions utilisées par les pilotes. L’espace `/admin` permet aux administrateurs autorisés de retrouver les bons enregistrés, de suivre leur consultation et de récupérer les documents.
 
 ## Démarrage local
 
@@ -55,7 +55,7 @@ En cas de perte d’un appareil, se connecter depuis un appareil sûr et utilise
 
 ## Validation avant mise en production
 
-1. Sur ordinateur, ouvrir le site en navigation privée et se connecter avec un compte de test autorisé. Soumettre un bon de test en vérifiant les suggestions et le message de confirmation. Refaire le parcours avec l’envoi désactivé, puis avec une panne SMTP simulée. Sur la base isolée, rendre Supabase inaccessible et vérifier que le formulaire affiche une erreur sans effacer la saisie. Relancer une soumission identique et contrôler l’absence de doublon.
+1. Sur ordinateur, ouvrir le site en navigation privée. Soumettre un bon de test sans compte en vérifiant les suggestions et le message de confirmation. Refaire le parcours avec l’envoi désactivé, puis avec une panne SMTP simulée. Sur la base isolée, rendre Supabase inaccessible et vérifier que le formulaire affiche une erreur sans effacer la saisie. Relancer une soumission identique et contrôler l’absence de doublon.
 2. Ouvrir `/admin` sans session, puis avec un compte de test non autorisé. Vérifier que l’accès à la liste et aux URL PDF, CSV et ZIP est refusé. Se connecter avec le compte autorisé et fermer puis rouvrir le navigateur.
 3. Sur iPhone, ouvrir l’URL de test dans Safari et se connecter pendant que la session sur ordinateur reste ouverte. Vérifier les cartes, la navigation et les actions sans défilement horizontal. Ouvrir un PDF, puis utiliser **Partager → Enregistrer dans Fichiers**. Tester aussi le téléchargement direct.
 4. Consulter un bon sur un appareil et actualiser l’autre. Vérifier le statut de consultation et la remise en non lu. Tester une recherche, chaque période, la pagination, un PDF ancien, le ZIP d’une sélection et du résultat filtré, puis ouvrir le CSV dans Excel.
@@ -68,9 +68,9 @@ Pour 100 bons par mois, compter environ 0,2 à 1 Mo de données de bons hors ind
 ## Comptes salariés et suivi des heures
 
 1. Exécuter `supabase/migrations/202612200001_employee_hours.sql` après les migrations administrateur, sur un projet de test d’abord.
-2. Configurer `PILOTAGE_EMPLOYEE_LOGIN=1` pour activer la connexion des salariés et le menu **Heures et frais**. Laisser cette variable absente tant que les comptes et la migration ne sont pas prêts. Les entrées `/` et `/admin` redirigent les visiteurs non connectés vers `/connexion`. Après connexion, le bon est attribué au compte salarié par le serveur et l’onglet Heures et frais devient accessible. Les administrateurs connectés peuvent toujours remplir un bon.
+2. Configurer `PILOTAGE_EMPLOYEE_LOGIN=1` pour activer la connexion des salariés et le menu **Heures et frais**. Laisser cette variable absente tant que les comptes et la migration ne sont pas prêts. L’entrée `/` reste accessible sans compte et affiche un bouton « Se connecter » vers `/connexion`, commun aux salariés et administrateurs. L’entrée `/admin` redirige les visiteurs non connectés vers cette même page. Après connexion, le bon est attribué au compte salarié par le serveur et l’onglet Heures et frais devient accessible. Les administrateurs connectés peuvent toujours remplir un bon.
 3. Depuis **Administration → Heures et frais → Inviter un salarié**, saisir le nom à imprimer sur les bons et l’adresse du salarié. Transmettre en privé le lien à usage unique affiché. Le salarié choisit son mot de passe sur son téléphone. Pour un salarié déjà actif, le même formulaire permet de générer un lien de réinitialisation.
-4. Recette avec deux salariés et un administrateur. Ouvrir `/` et `/admin` en navigation privée et vérifier que chaque entrée mène à `/connexion`. Après connexion, vérifier l’attribution d’un bon même si les champs pilote de la requête sont modifiés, la reprise de session, la mise à jour d’une journée, le refus d’accès aux pages et exports administrateur, la désactivation d’un salarié et l’ouverture de l’export mensuel dans Excel.
+4. Recette avec deux salariés et un administrateur. Ouvrir `/` en navigation privée, vérifier l’accès au formulaire sans compte et le bouton « Se connecter ». Vérifier que ce bouton et `/admin` mènent à `/connexion`, où le lien « Créer un bon sans compte » permet de revenir au formulaire. Après connexion, vérifier l’attribution d’un bon même si les champs pilote de la requête sont modifiés, la reprise de session, la mise à jour d’une journée, le refus d’accès aux pages et exports administrateur, la désactivation d’un salarié et l’ouverture de l’export mensuel dans Excel.
 
 Les journées sont enregistrées par salarié et par date. Les bons authentifiés sont rattachés au compte par UUID et conservent le nom imprimé au moment de la transmission. Les tarifs des nouvelles saisies sont de 9,14 € pour le petit-déjeuner, 16,85 € pour chacun des deux repas et 27,89 € pour la nuit (colonne RF du modèle Excel).
 

@@ -17,9 +17,9 @@ export function EmployeeNavigation({
           <Link className="employee-session-link" href="/admin">Administration</Link>
         ) : name ? (
           <form action={logout}><button className="employee-session-link">Déconnexion</button></form>
-        ) : active === "connexion" ? null : active === "bon" ? (
-          <Link className="employee-session-link" href="/connexion">Connexion</Link>
-        ) : <Link className="employee-session-link" href="/">Retour au bon</Link>}
+        ) : active === "bon" ? (
+          <Link className="employee-session-link" href="/connexion">Se connecter</Link>
+        ) : <Link className="employee-session-link" href="/">Créer un bon sans compte</Link>}
       </div>
       {name && (
         <nav className="employee-tabs" aria-label="Espace salarié">
