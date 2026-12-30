@@ -13,7 +13,7 @@ export default async function LoginPage({
   if (process.env.PILOTAGE_EMPLOYEE_LOGIN === "1" && await getEmployee()) redirect("/");
   return (
     <div className="admin-shell">
-      <EmployeeNavigation />
+      <EmployeeNavigation active="connexion" />
       <main className="admin-main">
         <LoginForm passwordSet={(await searchParams).notice === "password-set"} />
       </main>
