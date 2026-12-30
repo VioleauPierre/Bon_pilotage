@@ -5,7 +5,7 @@ export function EmployeeNavigation({
   name,
   active,
   admin = false,
-}: { admin?: boolean; name?: string; active?: "bon" | "heures" }) {
+}: { admin?: boolean; name?: string; active?: "bon" | "heures" | "connexion" }) {
   return (
     <header className="employee-header">
       <div className="employee-header-inner">
@@ -17,7 +17,7 @@ export function EmployeeNavigation({
           <Link className="employee-session-link" href="/admin">Administration</Link>
         ) : name ? (
           <form action={logout}><button className="employee-session-link">Déconnexion</button></form>
-        ) : active === "bon" ? (
+        ) : active === "connexion" ? null : active === "bon" ? (
           <Link className="employee-session-link" href="/connexion">Connexion</Link>
         ) : <Link className="employee-session-link" href="/">Retour au bon</Link>}
       </div>
